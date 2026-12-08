@@ -1,0 +1,5 @@
+sync/
+tests/
+tools/
+__pycache__/
+*.bak*

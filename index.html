@@ -1,0 +1,1147 @@
+<!doctype html>
+<html lang="en" dir="ltr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- =====================================================================
+  TMC BASE APP — CONFIG. Change ONLY this block for a new app, then run:
+      python3 tools/apply_config.py
+  (it writes manifest.json, sw.js cache/version, icons and the QR code).
+  APP_ID: short, lowercase, unique per app (e.g. "purshes", "grv", "food").
+          Every storage key, cache, manifest id and SW is namespaced by it,
+          so apps on the same site / same phone never share data.
+  CACHE_PREFIX (optional): cache name start, lowercase letters/digits and
+          single hyphens (e.g. "tmc-fuel" gives caches "tmc-fuel-v1").
+          Defaults to APP_ID. Storage keys always use APP_ID (no hyphens).
+  SYNC_URL: this app's own Google Apps Script /exec link. Put it HERE so a
+          fresh install is connected at once (the link is public, that's fine).
+  SYNC_CODE: leave EMPTY (VER 4+). Phones then sign in with name + PIN and
+          get a session token from the script. A code is only for old apps;
+          it can also arrive by a join link  .../#k=CODE  (saved, then wiped
+          from the address bar). Never put a real code in a public repo.
+  ADMIN_ALIASES: name keys (lowercase, no spaces/dots) that mean the Admin.
+====================================================================== -->
+<script id="cfg">window.CONFIG=/*CONFIG*/{
+ "APP_ID": "tmcstaff",
+ "NAME": "TMC Staff",
+ "SHORT": "TMC Staff",
+ "VER": 17,
+ "COLOR": "#7e22ce",
+ "COLOR_DARK": "#581c87",
+ "REPORT_COLOR": "#1B7F3B",
+ "BG": "#f1f5f9",
+ "SYNC_URL": "https://script.google.com/macros/s/AKfycbzaLi7V4D6Wm6_eQKWYNwKmwEuFi1qgbOCoLJrb18uLNJh9278u7XZnK3XrKn8BMj0J/exec",
+ "SYNC_CODE": "",
+ "SHARE_URL": "https://johankirsten82.github.io/tmc-staff/",
+ "ADMIN_NAME": "JA Kirsten",
+ "ADMIN_ALIASES": [
+  "jakirsten",
+  "johankirsten",
+  "johanakirsten",
+  "jkirsten"
+ ],
+ "PERMS": [
+  {
+   "id": "view",
+   "icon": "👁️",
+   "en": "View",
+   "fr": "Voir",
+   "ar": "عرض",
+   "af": "Kyk"
+  },
+  {
+   "id": "add",
+   "icon": "➕",
+   "en": "Add",
+   "fr": "Ajouter",
+   "ar": "إضافة",
+   "af": "Voeg by"
+  },
+  {
+   "id": "reports",
+   "icon": "📊",
+   "en": "Reports",
+   "fr": "Rapports",
+   "ar": "تقارير",
+   "af": "Verslae"
+  },
+  {
+   "id": "export",
+   "icon": "📤",
+   "en": "Export",
+   "fr": "Exporter",
+   "ar": "تصدير",
+   "af": "Stuur uit"
+  }
+ ],
+ "PERM_DEFAULT": [
+  "view",
+  "add"
+ ],
+ "PERM_KINDS": {
+  "st": {
+   "view": "view",
+   "add": "stedit"
+  }
+ },
+ "VERSION": "1.0.0",
+ "CACHE_PREFIX": "tmcstaff"
+}/*END*/;</script>
+<title>TMC Staff</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#7e22ce">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<style>
+/* TMC look = Purchases look (pa-v85). Colour comes from CONFIG COLOR (--c/--cd). Rule 1: every button/field >= 56px. */
+:root{--c:#0f766e;--cd:#115e59;--bg:#f1f5f9}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:#0f172a;font-size:17px;min-height:100vh;padding-bottom:80px}
+input,select,textarea,button{font:inherit;font-size:18px;min-height:58px;width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin:6px 0;background:#fff;color:#0f172a}
+textarea{min-height:80px}
+button{background:var(--c);color:#fff;border:0;font-weight:600;cursor:pointer;touch-action:manipulation}
+button.sec{background:#e2e8f0;color:#0f172a}button.red{background:#b91c1c}button.sm{width:auto;padding:8px 14px;margin:4px}
+label{display:block;font-size:14px;color:#475569;margin:8px 0 4px}
+.msk:not(.shw){-webkit-text-security:disc}
+.pw{position:relative}.pw .eye{position:absolute;inset-inline-end:4px;top:6px;width:auto;padding:4px 12px;background:transparent;color:#334155;font-size:22px;margin:0;border:0}
+.full{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(var(--c),var(--cd))}
+.signin{position:relative;width:100%;max-width:440px}.signin>.card{margin:0}
+.signin>.ncBox{position:absolute;top:100%;left:0;right:0;margin:16px 0 0}
+.card{background:#fff;border-radius:14px;padding:14px;width:100%;max-width:440px;box-shadow:0 1px 3px #0002;text-align:center;margin-bottom:12px}
+.card h2{margin:6px 0 4px;font-size:22px}.logo{width:84px;height:84px;border-radius:14px}
+.err{color:#b91c1c;font-weight:700;display:none;margin:6px 0}.hint{color:#475569;font-size:15px}
+.langs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.langs button{margin:0;min-height:56px;border:3px solid #cbd5e1}.langs button.on{background:var(--c);color:#fff;border-color:var(--c)}.verL{margin:0 0 4px;font-size:17px}.shareBox{text-align:center}.shareBox .qr{display:block;margin:6px auto 12px}
+header{position:sticky;top:0;z-index:5;background:var(--c);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px}
+header img{width:36px;height:36px;border-radius:8px}header .t{flex:1;min-width:0;font-weight:700;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header .u{font-size:15px;opacity:.9}
+header .t{display:flex;flex-direction:column;justify-content:center;line-height:1.15;overflow:hidden}header#hBand .t{white-space:normal}header .tN{display:block;white-space:normal;overflow-wrap:anywhere}header .hVer{display:block;font-size:10px;line-height:1.2;font-weight:600;color:#333333;white-space:nowrap}html[dir=rtl] header .hVer{text-align:right}
+header{min-height:56px;flex-wrap:nowrap}header .hS{display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap;direction:ltr}header .dot{border:2px solid #fff}
+header .hLang{width:auto;min-height:56px;min-width:64px;margin:0;padding:0 8px;border:2px solid #fff;border-radius:12px;background:transparent;color:#fff;font-size:17px;font-weight:700}header .hLang option{color:#0f172a}
+@media (max-width:380px){header{gap:6px;padding:8px 10px}header img{width:30px;height:30px}header .t{font-size:17px}}
+.dot{width:14px;height:14px;border-radius:50%;background:#94a3b8;display:inline-block}.dot.ok{background:#22c55e}.dot.err{background:#ef4444}.dot.busy{background:#f59e0b}
+main{padding:12px 12px 110px;max-width:600px;margin:0 auto}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:2px solid #cbd5e1;height:calc(74px + env(safe-area-inset-bottom,0px));z-index:10;padding-bottom:env(safe-area-inset-bottom);overflow:hidden;max-width:100%;box-sizing:border-box}
+nav.tabs button{flex:1;margin:0;border-radius:0;background:#fff;color:#475569;min-height:72px;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;padding:0 2px;min-width:0;box-sizing:border-box}
+nav.tabs button .ticon{font-size:28px;line-height:normal}nav.tabs button.on{color:var(--c);border-top:3px solid var(--c);background:#f0fdfa}
+.badge{position:absolute;top:4px;inset-inline-end:18%;background:#dc2626;color:#fff;border-radius:9px;padding:0 5px;font-size:12px;line-height:18px;font-weight:700}
+.hhero{display:flex;align-items:center;gap:14px}.hhero img{border-radius:14px;flex:none}.hhero h2{margin:0;font-size:21px}#hDate{color:#475569;margin-top:2px}.hhi{font-size:18px;font-weight:700;color:#0f766e;margin-top:2px}
+.loBand{width:100%;min-height:56px;margin:0 0 10px;font-size:18px;font-weight:700}
+#sOut.loBand{margin:6px 0}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:150px;margin:0;padding:12px 6px;background:#fff;color:#0f172a;border:2px solid #e9d5ff;border-radius:16px;box-shadow:0 2px 8px #0000000f;font-size:17px;font-weight:700}
+.tile.sec{background:#fff}.tile:active{background:#f0fdf4}.tile b{font-size:40px;line-height:1}
+.phView{display:block;width:100%;min-height:60px;font-size:19px;font-weight:700;margin:6px 0}.phOv{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;gap:10px}.phOv img{max-width:100%;max-height:80vh;object-fit:contain;background:#fff}.phOv .phMsg{color:#fff;font-size:20px;text-align:center}.phOv button{min-height:60px;font-size:20px;width:100%;max-width:420px}
+.phPick{display:flex;gap:8px}.phPick label{flex:1;min-height:64px;display:flex;align-items:center;justify-content:center;text-align:center;background:var(--c);color:#fff;border-radius:10px;font-weight:700;font-size:17px;padding:6px;margin:6px 0;cursor:pointer}.phPick label.alt{background:#fff;color:var(--c);border:2px solid var(--c)}.phPick input{display:none}.phPrev{max-width:100%;border-radius:10px;margin-top:6px}
+.rep{width:100%;border-collapse:collapse;font-size:17px;margin:6px 0}.rep th{background:var(--rc);color:#fff;text-align:start;padding:12px 10px}.rep td{padding:12px 10px;border-bottom:1px solid #d1e7d8}.rep tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--rc) 10%,#fff)}.rep tfoot td{background:color-mix(in srgb,var(--rc) 22%,#fff);color:var(--rc);font-weight:800;border-top:3px solid var(--rc)}.repH{background:var(--rc);color:#fff;border-radius:10px;padding:12px;font-weight:800;font-size:19px;margin:6px 0}
+nav.tabs .tlab{display:block;width:100%;font-size:13px;line-height:1.1;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;max-width:100%}
+.rpBar{display:grid;grid-template-columns:1fr;gap:8px}.rpBar button{margin:0;padding:6px 4px;font-size:18px;width:100%;min-height:56px}.rpBar button.on{background:var(--rc);color:#fff}
+.rpDates{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}.rpDates>div{min-width:0}.rpDates input{width:100%;min-width:0;max-width:100%;box-sizing:border-box}.rpDates label{margin:4px 0 0}
+.rpAct{display:grid;grid-template-columns:1fr;gap:8px}.rpAct button{margin:0;width:100%;min-height:56px}
+.rpXls{background:var(--rc)}.rpList button{text-align:start}
+#rpOut .rep{table-layout:fixed;font-size:15px}#rpOut .rep th,#rpOut .rep td{padding:10px 6px;overflow-wrap:anywhere}.rep th{text-align:start}.rep .nm{text-align:end}
+@media print{header,nav.tabs,.bar,.noPr,button{display:none!important}body{background:#fff;padding:0}.box{box-shadow:none}#rpOut .rep th,#rpOut .rep tfoot td,#rpOut .rep tbody tr:nth-child(even) td,.repH{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.box{background:#fff;border-radius:14px;padding:14px;margin:0 0 12px;box-shadow:0 1px 3px #0002}
+.ph{border:4px dashed #f59e0b;background:#fffbeb;text-align:center}
+.bar{display:none;margin:0 0 12px;padding:12px;border-radius:14px;font-weight:700}
+.pendW{background:#fef3c7;border:1px solid #f59e0b;color:#78350f}.updW{background:#fef3c7;border:1px solid #f59e0b;color:#78350f}.updW button{background:#b45309}
+.bar small{display:block;font-weight:500;margin-top:4px}
+.urow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;border-bottom:1px solid #e2e8f0;padding:8px 0}.urow .n{flex:1;min-width:140px;font-weight:700}
+.st{font-size:14px;border-radius:99px;padding:2px 8px;background:#e2e8f0}.st.pending{background:#fef3c7}.st.blocked,.st.rejected{background:#fee2e2}.st.active{background:#dcfce7}
+.insB{background:#16a34a;font-size:20px;min-height:64px}.insH{background:#f1f5f9;border-radius:10px;padding:10px;font-weight:600;margin:6px 0}
+.permBox{width:100%;margin:8px 0;border:2px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#fff}.permBox .hint{padding:8px 12px;margin:0}
+.permT{display:flex;align-items:center;gap:12px;min-height:60px;border-top:1px solid #e2e8f0;padding:6px 14px;font-size:19px;font-weight:700;background:#fff;cursor:pointer}
+.permT span{flex:1}.permT.on{background:#ecfdf5}.permT input{width:32px;height:32px;min-height:32px;margin:0;flex:none;accent-color:var(--c)}
+.permT.lock{color:#94a3b8;background:#f8fafc;cursor:default}.permT.lock small{font-size:14px;font-weight:600}
+.uli{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;background:#fff;color:#0f172a;border:0;border-bottom:1px solid #e2e8f0;border-radius:0;padding:8px 4px;text-align:start;font-size:19px;font-weight:700;box-shadow:none}
+.uli .ui{font-size:26px}.uli .ut{flex:1;min-width:0}.uli small{display:block;font-size:14px;font-weight:600;color:#475569}.uli .ch{font-size:26px;color:#94a3b8}
+.uopen{padding:6px 0 12px;border-bottom:1px solid #e2e8f0}.uopen .acts{display:flex;flex-wrap:wrap;gap:6px}.mainP{display:block;margin:6px 0;padding:10px 12px;border-radius:10px;background:#dbeafe;color:#1e3a8a;font-size:17px;font-weight:600}.sm.dep{display:block;width:100%;box-sizing:border-box;min-height:56px;font-size:18px;font-weight:800;background:#7c3aed;color:#fff;border:0;border-radius:14px;margin:8px 0;padding:10px 14px}.sm.dep.on{background:#fff;color:#7c3aed;border:2px solid #7c3aed}.depBox{border:2px solid #7c3aed;background:#f5f3ff}
+.canR{display:flex;align-items:center;gap:12px;min-height:58px;font-size:20px;font-weight:700;border-bottom:1px solid #e2e8f0}.canR.no{color:#94a3b8}.canR .ci{font-size:26px}
+.fixB{width:auto;min-width:120px;min-height:56px;background:#b45309;font-size:18px}.fixN{width:100%}
+.dsc h2{color:#b91c1c}.dsc button{min-height:60px;font-size:20px}
+#updGo{position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:18px}#updGo img{width:96px;height:96px;border-radius:20px}#updGo b{font-size:30px;line-height:1.25;color:#0f172a}#updGo span{font-size:20px;color:#475569}#updGo i{width:64px;height:64px;border:7px solid #e2e8f0;border-top-color:#0f766e;border-radius:50%;animation:updSp 1s linear infinite}@keyframes updSp{to{transform:rotate(360deg)}}
+.modal{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:20;padding:16px;overflow:auto}
+/* VER 15 — popups/toasts/bars stay fully on screen and never cover the bottom menu (Johan, 11 Nov 2026) */
+:root{--tabh:86px}
+.modal .card{box-sizing:border-box;min-width:0;width:100%;max-width:min(440px,calc(100vw - 16px));max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;overflow-wrap:break-word;word-break:normal}
+.modal .card h2,.modal .card h3,.modal .card p,.modal .card b,.modal .card span,.modal .card label,.modal .card small,.modal .card div,.modal .card textarea,.modal .card input{overflow-wrap:break-word;word-break:normal;min-width:0;max-width:100%}
+.modal .card textarea,.modal .card input{box-sizing:border-box}
+#tmcToast{position:fixed!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;bottom:calc(var(--tabh,86px) + env(safe-area-inset-bottom,0px))!important;width:calc(100vw - 16px)!important;max-width:min(440px,calc(100vw - 16px))!important;max-height:calc(100vh - var(--tabh,86px) - env(safe-area-inset-bottom,0px) - 16px)!important;overflow:auto!important;overflow-wrap:break-word!important;word-break:normal!important;box-sizing:border-box!important;z-index:9999}
+.floatBar,.drnote,.bkBar{position:fixed;left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--tabh,86px) + env(safe-area-inset-bottom,0px));z-index:15;width:calc(100vw - 16px);max-width:min(440px,calc(100vw - 16px));max-height:min(50vh,calc(100vh - var(--tabh,86px) - env(safe-area-inset-bottom,0px) - 16px));overflow:auto;overflow-wrap:break-word;word-break:normal;box-sizing:border-box;background:#fef9c3;border:1px solid #eab308;color:#713f12;border-radius:12px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.18);font-weight:600}
+.floatBar span,.drnote span,.bkBar span{flex:1 1 12em;min-width:min(100%,10em);overflow-wrap:break-word;word-break:normal}
+.floatBar button,.drnote button,.bkBar button{flex:0 1 auto;margin:0;width:auto;max-width:100%;min-height:56px;padding:6px 10px;white-space:normal;overflow-wrap:break-word;word-break:normal}
+#updGo{overflow:auto}#updGo b,#updGo span,.phOv .phMsg{overflow-wrap:break-word;word-break:normal;max-width:100%;min-width:0}
+.bar{max-width:100%;overflow-wrap:break-word;word-break:normal}
+nav.tabs .tlab{word-break:normal;overflow-wrap:normal;hyphens:none;-webkit-hyphens:none}
+.ncW{background:#fee2e2;border:1px solid #dc2626;color:#7f1d1d}
+.qr{width:240px;height:240px;max-width:80vw;max-height:80vw;background:#fff}
+
+/*TMC-SIGNIN v1 — shared sign-in block. Copy as-is. Only --tmcS-c/--tmcS-cd (colour), the logo and the app name may differ.*/
+.tmcS{position:fixed!important;inset:0!important;z-index:9000!important;overflow:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:16px!important;margin:0!important;min-height:0!important;background:linear-gradient(var(--tmcS-c,#0f766e),var(--tmcS-cd,#115e59))!important;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;box-sizing:border-box!important}
+.tmcS *{box-sizing:border-box!important;font-family:inherit!important;letter-spacing:normal!important}
+.tmcS .signin{position:relative!important;width:100%!important;max-width:380px!important;margin:0!important;padding:0!important}
+.tmcS .signin>.card{display:block!important;background:#fff!important;border-radius:14px!important;padding:16px!important;margin:0!important;width:100%!important;max-width:none!important;box-shadow:0 1px 3px #0002!important;text-align:center!important;border:0!important}
+.tmcS .tmcS-logo{display:block!important;width:84px!important;height:84px!important;margin:0 auto!important;border-radius:14px!important;padding:0!important}
+.tmcS .tmcS-t{display:block!important;margin:10px 0 12px!important;padding:0!important;font-size:22px!important;line-height:28px!important;height:28px!important;font-weight:700!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;color:#0f172a!important}
+.tmcS .tmcS-lang,.tmcS .tmcS-name{display:block!important;width:100%!important;height:58px!important;min-height:58px!important;max-height:58px!important;margin:0 0 12px!important;padding:0 14px!important;font-size:18px!important;line-height:normal!important;border:1px solid #cbd5e1!important;border-radius:12px!important;color:#0f172a!important;box-shadow:none!important;outline-offset:0}
+.tmcS .tmcS-lang{background:#eef2f6!important;text-align:center!important;text-align-last:center!important}
+.tmcS .tmcS-name{background:#fff!important;text-align:start!important}
+.tmcS .tmcS-err{color:#b91c1c!important;font-weight:700!important;margin:0 0 8px!important;font-size:16px!important}
+.tmcS .tmcS-go{display:block!important;width:100%!important;height:58px!important;min-height:58px!important;margin:0!important;padding:0 14px!important;font-size:19px!important;font-weight:700!important;border:0!important;border-radius:12px!important;background:var(--tmcS-c,#0f766e)!important;color:#fff!important;box-shadow:none!important}
+.tmcS .ncBox{position:absolute!important;top:100%!important;left:0!important;right:0!important;bottom:auto!important;width:auto!important;margin:16px 0 0!important;padding:14px!important;background:#fee2e2!important;border:1px solid #dc2626!important;border-radius:14px!important;color:#7f1d1d!important;font-size:15px!important;line-height:20px!important;font-weight:500!important;text-align:start!important;box-shadow:none!important;z-index:auto!important}
+.tmcS .ncBox:not([style*="none"]){display:flex!important;flex-direction:column!important;gap:0!important}
+.tmcS .ncBox>*,.tmcS .ncBox>div>*{display:block!important;margin:0!important;padding:0!important;font-size:15px!important;line-height:20px!important;flex:none!important;width:auto!important}
+.tmcS .ncBox b{font-size:17px!important;line-height:22px!important;font-weight:700!important;margin:0 0 4px!important}
+.tmcS .ncBox button{width:100%!important;height:58px!important;min-height:58px!important;margin:12px 0 0!important;padding:0 14px!important;font-size:18px!important;line-height:normal!important;font-weight:700!important;border:0!important;border-radius:12px!important;background:#dc2626!important;color:#fff!important}
+/*END TMC-SIGNIN*/
+.navBack{display:block!important;width:100%!important;min-height:58px!important;margin:6px 0 12px!important;padding:10px!important;font-size:18px!important;font-weight:700!important;text-align:center!important;background:#e5e7eb!important;color:#1f2937!important;border:0!important;border-radius:10px!important;box-shadow:none!important}@media print{.navBack{display:none!important}}.navAsk .card h2{font-size:24px}.navAsk .card button{min-height:60px;font-size:22px}
+</style></head><body>
+<div id="app"></div>
+<script>
+"use strict";
+(function(){
+const C=window.CONFIG,P=C.APP_ID+"_";            // every localStorage key starts with APP_ID_
+const CACHE_PREFIX=(C.CACHE_PREFIX||C.APP_ID)+"-v"; // every cache name starts with CACHE_PREFIX-v (default APP_ID)
+document.documentElement.style.setProperty("--c",C.COLOR);document.documentElement.style.setProperty("--cd",C.COLOR_DARK);document.documentElement.style.setProperty("--bg",C.BG);document.documentElement.style.setProperty("--rc",C.REPORT_COLOR||"#1B7F3B");
+const L={get:k=>localStorage.getItem(P+k),set:(k,v)=>localStorage.setItem(P+k,v),del:k=>localStorage.removeItem(P+k),
+  j:(k,d)=>{try{const v=localStorage.getItem(P+k);return v==null?d:JSON.parse(v)}catch(e){return d}},sj:(k,v)=>localStorage.setItem(P+k,JSON.stringify(v))};
+window.TMC={P:P,L:L};
+/* optional join link: .../#k=CODE → saved for this app only, then wiped from the address bar */
+(function(){const m=/(?:^#|&)k=([^&]+)/.exec(location.hash||"");if(!m)return;try{L.set("sycode",decodeURIComponent(m[1]).trim())}catch(e){}
+  try{history.replaceState(null,"",location.pathname+location.search)}catch(e){location.hash=""}})();
+
+/* ---------------- Texts EN / FR / AR / AF (Afrikaans). Arabic uses a right-to-left layout. ---------------- */
+const T={en:{
+hello:"Hi",reports:"Reports",rpPick:"Choose a report",rpToday:"Today",rpMonth:"This month",rpDates:"Pick dates",rpFrom:"From",rpTo:"To",rpShow:"Show",rpXls:"📥 Download Excel",rpPrint:"🖨️ Print",rpBack:"⬅ Back",rpNone:"No data for these dates.",rpPeriod:"Period",rpDemo:"Notes per person",rpDate:"Date",rpPerson:"Person",rpNotes:"Notes",rpChars:"Letters",phTake:"📷 Take photo",phPick:"🖼️ Choose from phone",phDemo:"Photo (demo)",rpTot:"Total",rpItem:"Item",rpQty:"Count",name:"Your name",nameH:"Type your name",go:"Continue",needName:"Please type your name.",
+pinT:"Enter your PIN",pin:"PIN",pinWrong:"Wrong PIN. Try again.",pinLock:"Too many wrong PINs. Try again in %m min.",other:"Use a different name",
+setT:"Choose a PIN",setH:"4 to 6 numbers. You will use it every time.",pin2:"Type the PIN again",pinBad:"Use 4 to 6 numbers.",pinDiff:"The two PINs are not the same.",save:"Save",
+setupT:"First Admin setup",setupH:"You are the first user. Choose the Admin PIN.",
+waitT:"Waiting for approval",waitH:"%n, the Admin must approve you. Ask the Admin, then tap Check again.",check:"🔄 Check again",
+rejT:"Not approved",rejH:"The Admin did not approve this name. Ask the Admin.",blkT:"Blocked",blkH:"This name is blocked. Ask the Admin.",
+netT:"Internet needed",netH:"Connect to the internet once so the app can load the users.",retry:"🔄 Try again",loading:"Loading…",
+home:"Home",work:"Work",users:"Users",settings:"Settings",share:"Share app",syncNow:"🔄 Sync now",
+phT:"🧩 APP FEATURES GO HERE",phH:"This tab is a placeholder. Each app puts its own screens here.",exT:"Example note (demo)",exAdd:"Save note",fix:"✏️ Fix",fixT:"✏️ Fix a mistake (Admin)",fixSave:"💾 Save fix",fixOnly:"Only the Admin can fix a saved record.",fixRef:"⚠️ Your fix was not saved. Only the Admin can fix. Sign in as the Admin and try again.",fixed:"fixed by",can:"What I can do",canH:"Ticked = allowed. Ask the Admin to change it.",canEd:"✅ Allowed for",dupT:"Already asked - wait for Admin",dupH:"This name already asked once. Wait for the Admin. If you were approved, type your name and PIN to sign in.",canAdm:"⭐ Admin only: ✏️ Fix, 👥 Approve users",lkFix:"✏️ Fix",lkApp:"👥 Approve users",admOnly:"Admin only",canAll:"⭐ Admin: you can do everything.",noAccess:"You are not allowed to do this.",repT:"📊 Report",expT:"📤 Export",exNone:"No notes yet.",
+synced:"Synced",syncErr:"Sync problem",syncOff:"Sync not set up",offline:"Offline",last:"Last sync",
+pwT:"⚠️ %n change(s) not sent to the Sheet yet",pwOff:"No internet — they will be sent when you are online.",pwDel:"Tap 🔄 Sync now before deleting the app or clearing data, or these changes will be lost.",
+updT:"🆕 A new version is ready",updB:"⬆️ Update now",updChk:"Check for update",updNone:"You have the latest version.",updGo:"Updating… please wait",updGo2:"Do not close the app. Your saved work is kept.",ver:"Version",
+insBtn:"📲 Install app",insIos:"Tap Share ⬆️ then Add to Home Screen ➕",
+shareH:"Scan this code with the other phone, or send the link.",shareB:"📤 Send link",copy:"📋 Copy link",copied:"Copied",close:"Close",
+pend:"Waiting",act:"Approved",rej:"Rejected",blk:"Blocked",approve:"✅ Approve",reject:"❌ Reject",block:"⛔ Block",unblock:"↩️ Unblock",resetPin:"🔑 Reset PIN",admin:"Admin",noPend:"No one is waiting.",dscBT:"⛔ Block and remove %n?",dscRT:"❌ Reject and remove %n?",dscH:"%n is taken off the list. Their old PIN stops working. They can send a new request later.",dscY:"🗑️ Yes, remove",dscN:"↩️ Back",dscOld:"🗑️ Remove",dscDone:"%n was removed.",dscSelf:"You cannot remove yourself.",dscLast:"You cannot remove the last Admin.",dscMain:"The main Admin can never be removed, blocked, demoted or renamed.",dscTok:"Sign in again with your PIN to remove people.",goneT:"Not approved",goneH:"The Admin removed this request. You can send a new one.",again:"📨 Send a new request",
+lang:"Language",sync:"Sync",syncUrl:"Sync link",syncCode:"Sync code",sv:"Saved",logout:"🚪 Log out",logoutQ:"Log out %n?",
+logoutPend:"⚠️ %n change(s) are not sent yet. They stay on this phone and will be sent later. Log out anyway?",
+wipe:"🗑️ Clear this app on this phone",wipeQ:"Delete this app's data on this phone? Other apps are not touched.",wipePend:"⚠️ %n change(s) are NOT sent and will be LOST. Delete anyway?",
+draft:"Your unsaved text was kept.",ncT:"🔴 Not connected",ncH:"The app cannot reach the Sheet. Your work is kept on this phone and sent when it connects.",ncOff:"Sync link missing in this app. Tell the Admin."},
+fr:{
+hello:"Bonjour",reports:"Rapports",rpPick:"Choisir un rapport",rpToday:"Aujourd'hui",rpMonth:"Ce mois",rpDates:"Choisir les dates",rpFrom:"Du",rpTo:"Au",rpShow:"Afficher",rpXls:"📥 Télécharger Excel",rpPrint:"🖨️ Imprimer",rpBack:"⬅ Retour",rpNone:"Aucune donnée pour ces dates.",rpPeriod:"Période",rpDemo:"Notes par personne",rpDate:"Date",rpPerson:"Personne",rpNotes:"Notes",rpChars:"Lettres",phTake:"📷 Prendre une photo",phPick:"🖼️ Choisir dans le téléphone",phDemo:"Photo (démo)",rpTot:"Total",rpItem:"Élément",rpQty:"Nombre",name:"Votre nom",nameH:"Écrivez votre nom",go:"Continuer",needName:"Écrivez votre nom.",
+pinT:"Entrez votre PIN",pin:"PIN",pinWrong:"PIN incorrect. Réessayez.",pinLock:"Trop de PIN erronés. Réessayez dans %m min.",other:"Utiliser un autre nom",
+setT:"Choisissez un PIN",setH:"4 à 6 chiffres. Vous l'utiliserez à chaque fois.",pin2:"Retapez le PIN",pinBad:"Utilisez 4 à 6 chiffres.",pinDiff:"Les deux PIN ne sont pas pareils.",save:"Enregistrer",
+setupT:"Configuration de l'Admin",setupH:"Vous êtes le premier utilisateur. Choisissez le PIN Admin.",
+waitT:"En attente d'approbation",waitH:"%n, l'Admin doit vous approuver. Demandez à l'Admin, puis touchez Vérifier.",check:"🔄 Vérifier",
+rejT:"Non approuvé",rejH:"L'Admin n'a pas approuvé ce nom. Demandez à l'Admin.",blkT:"Bloqué",blkH:"Ce nom est bloqué. Demandez à l'Admin.",
+netT:"Internet nécessaire",netH:"Connectez-vous une fois à internet pour charger les utilisateurs.",retry:"🔄 Réessayer",loading:"Chargement…",
+home:"Accueil",work:"Travail",users:"Utilisateurs",settings:"Réglages",share:"Partager l'app",syncNow:"🔄 Synchroniser",
+phT:"🧩 LES FONCTIONS DE L'APP VONT ICI",phH:"Cet onglet est un emplacement. Chaque app y met ses écrans.",exT:"Note d'exemple (démo)",exAdd:"Enregistrer la note",fix:"✏️ Corriger",fixT:"✏️ Corriger une erreur (Admin)",fixSave:"💾 Enregistrer",fixOnly:"Seul l'Admin peut corriger un enregistrement.",fixRef:"⚠️ Votre correction n'est pas enregistrée. Seul l'Admin peut corriger. Connectez-vous comme Admin et réessayez.",fixed:"corrigé par",can:"Mes droits",canH:"Coché = autorisé. Demandez à l'Admin pour changer.",canEd:"✅ Autorisé pour",dupT:"Déjà demandé - attendez l'Admin",dupH:"Ce nom a déjà demandé. Attendez l'Admin. Si vous êtes accepté, tapez votre nom et PIN.",canAdm:"⭐ Admin seulement : ✏️ Corriger, 👥 Approuver",lkFix:"✏️ Corriger",lkApp:"👥 Approuver",admOnly:"Admin seulement",canAll:"⭐ Admin : vous pouvez tout faire.",noAccess:"Vous n'avez pas le droit de faire ceci.",repT:"📊 Rapport",expT:"📤 Exporter",exNone:"Pas encore de notes.",
+synced:"Synchronisé",syncErr:"Problème de synchro",syncOff:"Synchro non configurée",offline:"Hors ligne",last:"Dernière synchro",
+pwT:"⚠️ %n modification(s) pas encore envoyée(s) à la feuille",pwOff:"Pas d'internet — elles seront envoyées dès que vous serez en ligne.",pwDel:"Touchez 🔄 Synchroniser avant de supprimer l'application ou d'effacer les données, sinon ces modifications seront perdues.",
+updT:"🆕 Une nouvelle version est prête",updB:"⬆️ Mettre à jour",updChk:"Chercher une mise à jour",updNone:"Vous avez la dernière version.",updGo:"Mise à jour… veuillez patienter",updGo2:"Ne fermez pas l’app. Votre travail enregistré est gardé.",ver:"Version",
+insBtn:"📲 Installer l'application",insIos:"Touchez Partager ⬆️ puis Sur l'écran d'accueil ➕",
+shareH:"Scannez ce code avec l'autre téléphone, ou envoyez le lien.",shareB:"📤 Envoyer le lien",copy:"📋 Copier le lien",copied:"Copié",close:"Fermer",
+pend:"En attente",act:"Approuvé",rej:"Refusé",blk:"Bloqué",approve:"✅ Approuver",reject:"❌ Refuser",block:"⛔ Bloquer",unblock:"↩️ Débloquer",resetPin:"🔑 Réinitialiser PIN",admin:"Admin",noPend:"Personne n'attend.",dscBT:"⛔ Bloquer et retirer %n ?",dscRT:"❌ Refuser et retirer %n ?",dscH:"%n est retiré de la liste. Son ancien PIN ne marche plus. Il peut envoyer une nouvelle demande plus tard.",dscY:"🗑️ Oui, retirer",dscN:"↩️ Retour",dscOld:"🗑️ Retirer",dscDone:"%n a été retiré.",dscSelf:"Vous ne pouvez pas vous retirer vous-même.",dscLast:"Vous ne pouvez pas retirer le dernier Admin.",dscMain:"L'Admin principal ne peut jamais être retiré, bloqué, rétrogradé ni renommé.",dscTok:"Reconnectez-vous avec votre PIN pour retirer quelqu'un.",goneT:"Non approuvé",goneH:"L'Admin a retiré cette demande. Vous pouvez en envoyer une nouvelle.",again:"📨 Nouvelle demande",
+lang:"Langue",sync:"Synchro",syncUrl:"Lien de synchro",syncCode:"Code de synchro",sv:"Enregistré",logout:"🚪 Se déconnecter",logoutQ:"Déconnecter %n ?",
+logoutPend:"⚠️ %n modification(s) pas encore envoyée(s). Elles restent sur ce téléphone et seront envoyées plus tard. Se déconnecter quand même ?",
+wipe:"🗑️ Effacer cette app sur ce téléphone",wipeQ:"Effacer les données de cette app sur ce téléphone ? Les autres apps ne sont pas touchées.",wipePend:"⚠️ %n modification(s) NON envoyée(s) seront PERDUES. Effacer quand même ?",
+draft:"Votre texte non enregistré a été gardé.",ncT:"🔴 Pas connecté",ncH:"L'app n'arrive pas à joindre la feuille. Votre travail reste sur ce téléphone et sera envoyé à la connexion.",ncOff:"Lien de synchro absent dans cette app. Prévenez l'Admin."},
+ar:{
+hello:"مرحبا",reports:"التقارير",rpPick:"اختر تقريرا",rpToday:"اليوم",rpMonth:"هذا الشهر",rpDates:"اختر التواريخ",rpFrom:"من",rpTo:"إلى",rpShow:"عرض",rpXls:"📥 تنزيل Excel",rpPrint:"🖨️ طباعة",rpBack:"⬅ رجوع",rpNone:"لا توجد بيانات لهذه التواريخ.",rpPeriod:"الفترة",rpDemo:"الملاحظات لكل شخص",rpDate:"التاريخ",rpPerson:"الشخص",rpNotes:"الملاحظات",rpChars:"الحروف",phTake:"📷 التقط صورة",phPick:"🖼️ اختر من الهاتف",phDemo:"صورة (تجربة)",rpTot:"المجموع",rpItem:"البند",rpQty:"العدد",name:"اسمك",nameH:"اكتب اسمك",go:"متابعة",needName:"من فضلك اكتب اسمك.",
+pinT:"أدخل رمز PIN",pin:"PIN",pinWrong:"رمز خاطئ. حاول مرة أخرى.",pinLock:"رموز PIN خاطئة كثيرة. حاول مرة أخرى بعد %m دقيقة.",other:"استخدام اسم آخر",
+setT:"اختر رمز PIN",setH:"من 4 إلى 6 أرقام. ستستخدمه كل مرة.",pin2:"اكتب الرمز مرة أخرى",pinBad:"استخدم من 4 إلى 6 أرقام.",pinDiff:"الرمزان غير متطابقين.",save:"حفظ",
+setupT:"إعداد المسؤول الأول",setupH:"أنت أول مستخدم. اختر رمز المسؤول.",
+waitT:"بانتظار الموافقة",waitH:"%n، يجب أن يوافق المسؤول عليك. اسأل المسؤول ثم اضغط تحقق مرة أخرى.",check:"🔄 تحقق مرة أخرى",
+rejT:"غير موافق عليه",rejH:"لم يوافق المسؤول على هذا الاسم. اسأل المسؤول.",blkT:"محظور",blkH:"هذا الاسم محظور. اسأل المسؤول.",
+netT:"يلزم الإنترنت",netH:"اتصل بالإنترنت مرة واحدة ليتم تحميل المستخدمين.",retry:"🔄 حاول مرة أخرى",loading:"جار التحميل…",
+home:"الرئيسية",work:"العمل",users:"المستخدمون",settings:"الإعدادات",share:"مشاركة التطبيق",syncNow:"🔄 مزامنة الآن",
+phT:"🧩 ميزات التطبيق توضع هنا",phH:"هذا التبويب مكان مخصص. كل تطبيق يضع شاشاته هنا.",exT:"ملاحظة مثال (تجربة)",exAdd:"حفظ الملاحظة",fix:"✏️ تصحيح",fixT:"✏️ تصحيح خطأ (المدير)",fixSave:"💾 حفظ التصحيح",fixOnly:"المدير فقط يمكنه تصحيح سجل محفوظ.",fixRef:"⚠️ لم يتم حفظ التصحيح. المدير فقط يمكنه التصحيح. سجّل الدخول كمدير وحاول مرة أخرى.",fixed:"صححه",can:"ما يمكنني فعله",canH:"المؤشَّر = مسموح. اطلب من المدير التغيير.",canEd:"✅ مسموح لـ",dupT:"تم الطلب - انتظر المدير",dupH:"هذا الاسم طلب من قبل. انتظر المدير. إذا تمت الموافقة، اكتب اسمك والرقم السري.",canAdm:"⭐ للمدير فقط: ✏️ تصحيح، 👥 قبول المستخدمين",lkFix:"✏️ تصحيح",lkApp:"👥 قبول المستخدمين",admOnly:"للمدير فقط",canAll:"⭐ المدير: يمكنك فعل كل شيء.",noAccess:"غير مسموح لك بهذا.",repT:"📊 تقرير",expT:"📤 تصدير",exNone:"لا توجد ملاحظات بعد.",
+synced:"تمت المزامنة",syncErr:"مشكلة في المزامنة",syncOff:"المزامنة غير مُعدة",offline:"غير متصل",last:"آخر مزامنة",
+pwT:"⚠️ %n تغيير لم يُرسل إلى الجدول بعد",pwOff:"لا يوجد إنترنت — سيتم الإرسال عند الاتصال.",pwDel:"اضغط 🔄 مزامنة الآن قبل حذف التطبيق أو مسح البيانات، وإلا ستضيع هذه التغييرات.",
+updT:"🆕 نسخة جديدة جاهزة",updB:"⬆️ تحديث الآن",updChk:"البحث عن تحديث",updNone:"لديك آخر نسخة.",updGo:"جارٍ التحديث… يرجى الانتظار",updGo2:"لا تغلق التطبيق. عملك المحفوظ يبقى كما هو.",ver:"النسخة",
+insBtn:"📲 تثبيت التطبيق",insIos:"اضغط مشاركة ⬆️ ثم إضافة إلى الشاشة الرئيسية ➕",
+shareH:"امسح هذا الرمز بالهاتف الآخر، أو أرسل الرابط.",shareB:"📤 إرسال الرابط",copy:"📋 نسخ الرابط",copied:"تم النسخ",close:"إغلاق",
+pend:"بانتظار",act:"موافق عليه",rej:"مرفوض",blk:"محظور",approve:"✅ موافقة",reject:"❌ رفض",block:"⛔ حظر",unblock:"↩️ إلغاء الحظر",resetPin:"🔑 إعادة تعيين الرمز",admin:"مسؤول",noPend:"لا أحد بالانتظار.",dscBT:"⛔ حظر وإزالة %n؟",dscRT:"❌ رفض وإزالة %n؟",dscH:"يُزال %n من القائمة. لن يعمل رمزه القديم بعد الآن. يمكنه إرسال طلب جديد لاحقاً.",dscY:"🗑️ نعم، إزالة",dscN:"↩️ رجوع",dscOld:"🗑️ إزالة",dscDone:"تمت إزالة %n.",dscSelf:"لا يمكنك إزالة نفسك.",dscLast:"لا يمكنك إزالة آخر مسؤول.",dscMain:"لا يمكن أبدًا حذف المسؤول الرئيسي أو حظره أو تخفيض رتبته أو تغيير اسمه.",dscTok:"سجّل الدخول مجدداً برمزك لإزالة الأشخاص.",goneT:"غير موافق عليه",goneH:"أزال المسؤول هذا الطلب. يمكنك إرسال طلب جديد.",again:"📨 إرسال طلب جديد",
+lang:"اللغة",sync:"المزامنة",syncUrl:"رابط المزامنة",syncCode:"رمز المزامنة",sv:"تم الحفظ",logout:"🚪 تسجيل الخروج",logoutQ:"تسجيل خروج %n؟",
+logoutPend:"⚠️ %n تغيير لم يُرسل بعد. ستبقى على هذا الهاتف وتُرسل لاحقا. تسجيل الخروج على أي حال؟",
+wipe:"🗑️ مسح هذا التطبيق من هذا الهاتف",wipeQ:"حذف بيانات هذا التطبيق من هذا الهاتف؟ التطبيقات الأخرى لا تتأثر.",wipePend:"⚠️ %n تغيير لم يُرسل وسيضيع. الحذف على أي حال؟",
+draft:"تم الاحتفاظ بنصك غير المحفوظ.",ncT:"🔴 غير متصل",ncH:"لا يستطيع التطبيق الوصول إلى الجدول. عملك محفوظ على هذا الهاتف وسيُرسل عند الاتصال.",ncOff:"رابط المزامنة غير موجود في هذا التطبيق. أخبر المسؤول."},
+af:{
+hello:"Hallo",reports:"Verslae",rpPick:"Kies 'n verslag",rpToday:"Vandag",rpMonth:"Hierdie maand",rpDates:"Kies datums",rpFrom:"Van",rpTo:"Tot",rpShow:"Wys",rpXls:"📥 Laai Excel af",rpPrint:"🖨️ Druk",rpBack:"⬅ Terug",rpNone:"Niks vir hierdie datums nie.",rpPeriod:"Tydperk",rpDemo:"Notas per persoon",rpDate:"Datum",rpPerson:"Persoon",rpNotes:"Notas",rpChars:"Letters",phTake:"📷 Neem foto",phPick:"🖼️ Kies van foon",phDemo:"Foto (toets)",rpTot:"Totaal",rpItem:"Item",rpQty:"Aantal",name:"Jou naam",nameH:"Tik jou naam",go:"Gaan aan",needName:"Tik asseblief jou naam.",
+pinT:"Tik jou PIN",pin:"PIN",pinWrong:"Verkeerde PIN. Probeer weer.",pinLock:"Te veel verkeerde PINs. Probeer weer oor %m min.",other:"Gebruik 'n ander naam",
+setT:"Kies 'n PIN",setH:"4 tot 6 syfers. Jy gebruik dit elke keer.",pin2:"Tik die PIN weer",pinBad:"Gebruik 4 tot 6 syfers.",pinDiff:"Die twee PINs is nie dieselfde nie.",save:"Stoor",
+setupT:"Eerste Admin opstel",setupH:"Jy is die eerste gebruiker. Kies die Admin PIN.",
+waitT:"Wag vir die Admin",waitH:"%n, die Admin moet jou eers goedkeur. Vra die Admin, en tik dan Kyk weer.",check:"🔄 Kyk weer",
+rejT:"Nie goedgekeur nie",rejH:"Die Admin het hierdie naam nie goedgekeur nie. Vra die Admin.",blkT:"Geblok",blkH:"Hierdie naam is geblok. Vra die Admin.",
+netT:"Internet nodig",netH:"Gaan een keer op die internet sodat die app die gebruikers kan laai.",retry:"🔄 Probeer weer",loading:"Laai…",
+home:"Tuis",work:"Werk",users:"Mense",settings:"Instel",share:"Deel app",syncNow:"🔄 Sync nou",
+phT:"🧩 DIE APP SE DELE KOM HIER",phH:"Hierdie blad hou net plek. Elke app sit sy eie skerms hier.",exT:"Voorbeeld nota (toets)",exAdd:"Stoor nota",fix:"✏️ Maak reg",fixT:"✏️ Maak 'n fout reg (Admin)",fixSave:"💾 Stoor",fixOnly:"Net die Admin kan iets wat gestoor is regmaak.",fixRef:"⚠️ Jou regmaak is nie gestoor nie. Net die Admin kan iets regmaak. Teken in as die Admin en probeer weer.",fixed:"reggemaak deur",can:"Wat ek mag doen",canH:"Gemerk = mag. Vra die Admin om dit te verander.",canEd:"✅ Mag vir",dupT:"Klaar gevra - wag vir die Admin",dupH:"Hierdie naam het klaar gevra. Wag vir die Admin. As jy goedgekeur is, tik jou naam en PIN om in te gaan.",canAdm:"⭐ Net Admin: ✏️ Maak reg, 👥 Keur mense goed",lkFix:"✏️ Maak reg",lkApp:"👥 Keur mense goed",admOnly:"Net Admin",canAll:"⭐ Admin: jy mag alles doen.",noAccess:"Jy mag dit nie doen nie.",repT:"📊 Verslag",expT:"📤 Stuur uit",exNone:"Nog geen notas nie.",
+synced:"Sync klaar",syncErr:"Sync probleem",syncOff:"Sync nie opgestel nie",offline:"Geen internet",last:"Laaste sync",
+pwT:"⚠️ %n verandering(e) nog nie na die Sheet gestuur nie",pwOff:"Geen internet nie — dit gaan weg sodra jy weer internet het.",pwDel:"Tik 🔄 Sync nou voor jy die app uitvee of die data skoonmaak, anders gaan hierdie veranderinge verlore.",
+updT:"🆕 'n Nuwe weergawe is gereed",updB:"⬆️ Opdateer nou",updChk:"Kyk vir nuwe weergawe",updNone:"Jy het die nuutste weergawe.",updGo:"Opdateer… wag asseblief",updGo2:"Moenie die app toemaak nie. Jou gestoorde werk bly bewaar.",ver:"Weergawe",
+insBtn:"📲 Installeer app",insIos:"Tik Deel ⬆️ en dan Voeg by tuisskerm ➕",
+shareH:"Skandeer hierdie kode met die ander foon, of stuur die skakel.",shareB:"📤 Stuur skakel",copy:"📋 Kopieer skakel",copied:"Gekopieer",close:"Maak toe",
+pend:"Wag",act:"Goedgekeur",rej:"Afgekeur",blk:"Geblok",approve:"✅ Keur goed",reject:"❌ Keur af",block:"⛔ Blok",unblock:"↩️ Ontblok",resetPin:"🔑 Nuwe PIN",admin:"Admin",noPend:"Niemand wag nie.",dscBT:"⛔ Blok en verwyder %n?",dscRT:"❌ Keur af en verwyder %n?",dscH:"%n word van die lys afgehaal. Hulle ou PIN werk nie meer nie. Hulle kan later weer 'n versoek stuur.",dscY:"🗑️ Ja, verwyder",dscN:"↩️ Terug",dscOld:"🗑️ Verwyder",dscDone:"%n is verwyder.",dscSelf:"Jy kan nie jouself verwyder nie.",dscLast:"Jy kan nie die laaste Admin verwyder nie.",dscMain:"Die hoof-Admin kan nooit verwyder, geblok, afgegradeer of hernoem word nie.",dscTok:"Teken weer in met jou PIN om mense te verwyder.",goneT:"Nie goedgekeur nie",goneH:"Die Admin het hierdie versoek verwyder. Jy kan 'n nuwe een stuur.",again:"📨 Stuur nuwe versoek",
+lang:"Taal",sync:"Sync",syncUrl:"Sync skakel",syncCode:"Sync kode",sv:"Gestoor",logout:"🚪 Teken uit",logoutQ:"Teken %n uit?",
+logoutPend:"⚠️ %n verandering(e) is nog nie gestuur nie. Dit bly op hierdie foon en gaan later weg. Teken tog uit?",
+wipe:"🗑️ Vee hierdie app op hierdie foon uit",wipeQ:"Vee hierdie app se data op hierdie foon uit? Ander apps bly soos hulle is.",wipePend:"⚠️ %n verandering(e) is NIE gestuur nie en gaan VERLORE. Vee tog uit?",
+draft:"Jou teks wat nie gestoor was nie, is gehou.",ncT:"🔴 Nie gekoppel nie",ncH:"Die app kan nie by die Sheet kom nie. Jou werk bly op hierdie foon en gaan weg sodra dit koppel.",ncOff:"Die sync skakel is nie in hierdie app nie. Sê vir die Admin."}};
+let lang=L.get("lang");if(lang&&!T[lang]){lang="en";L.set("lang","en")}   // unknown language → English, saved
+if(!lang){const nl=(navigator.language||"en").slice(0,2).toLowerCase();lang=T[nl]?nl:"en"}
+if(!T[lang])lang="en";
+const t=k=>(T[lang]&&T[lang][k]!=null)?T[lang][k]:(T.en[k]!=null?T.en[k]:k);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+/* VER 8 (Johan 31 Oct 2026): every time is 24-hour HH:MM (18:05), never AM/PM or seconds, in every language and whatever the phone is set to */
+const p2=n=>(n<10?"0":"")+n,hm=d=>p2(d.getHours())+":"+p2(d.getMinutes());
+const dLoc=()=>lang==="af"?"af-ZA":lang==="fr"?"fr-FR":lang==="ar"?"ar-TD-u-nu-latn":"en-GB";
+window.TMC.hm=hm;
+function applyLang(){document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.title=C.NAME}
+window.TMC.T=T;window.TMC.t=t;
+const LANGS=["en","fr","ar","af"],langName=l=>l==="en"?"English":l==="fr"?"Français":l==="ar"?"العربية":"Afrikaans";
+
+/* ---------------- Name rule (shared by all TMC apps) ---------------- */
+const ADMIN_KEY=C.ADMIN_ALIASES[0];
+const NK=x=>{const n=String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[\s.]+/g,"");return C.ADMIN_ALIASES.indexOf(n)>=0?ADMIN_KEY:n};
+const clean=x=>String(x||"").trim().replace(/\s+/g," ");
+window.TMC.NK=NK;
+
+/* ---------------- Records + sync ---------------- */
+let R=L.j("recs",{}),dirty=L.j("dirty",{});
+let dev=L.get("dev");if(!dev){dev="d"+Math.random().toString(36).slice(2,10);L.set("dev",dev)}
+const saveR=()=>{L.sj("recs",R);L.sj("dirty",dirty)};
+const all=kind=>Object.keys(R).map(k=>R[k]).filter(r=>r.kind===kind&&!r.del).map(r=>r.data);
+/* ADMIN FIX RULE: staff may only ADD. Changing/deleting an existing record (not "u") is Admin-only; the server enforces it too. */
+/* PERMISSIONS: the Admin ticks what each person may do (CONFIG.PERMS). Admin = everything. The server checks too. */
+function permsOf(u){return u&&Array.isArray(u.perms)?u.perms:(C.PERM_DEFAULT||[])}
+function can(p,u){u=u||me();return !!u&&(!!u.admin||isDep(u)||permsOf(u).indexOf(p)>=0)}
+function canKind(kind,what,u){const k=(C.PERM_KINDS||{})[kind];return !k||!k[what]||can(k[what],u)}
+function permLab(p){return p[lang]||p.en}
+/* ==== BASE VER 16 DEPUTY ADMIN (Johan via TMC Base, 28 Nov 2026) ====
+   Same rules as Fuel's Deputy (Elton). Flag deputy:1 on an ACTIVE non-Admin user, several allowed per app. Set / cleared ONLY by the MAIN Admin (Users: Deputy Admin toggle).
+   A Deputy is NOT u.admin. A Deputy can: approve and reject (remove) WAITING people, approve (ap 0 -> 1) and cancel (who / when / why kept) WAITING records,
+   view photos, see all reports and do all daily work. A Deputy can NOT: make or remove a Deputy, touch an Admin (or the main Admin), block / remove / reset an
+   active user, change ticks, fix records, change sync settings, or publish / update the app. No preset names: the main Admin picks Deputies in each app. ==== */
+function depFlag(u){return !!u&&(u.deputy===1||u.deputy===true||u.deputy==="1")}
+function isDep(u){return !!u&&!u.admin&&u.status==="active"&&depFlag(u)&&!isMain(u)}
+function canApproveUsers(u){u=u||me();return !!u&&(!!u.admin||isDep(u))}
+function sameExcept(a,b,skip){const c=o=>{const x=Object.assign({},o||{});skip.forEach(k=>delete x[k]);return JSON.stringify(Object.keys(x).sort().map(k=>[k,x[k]]))};return c(a)===c(b)}
+const apWait=d=>!!d&&(d.ap===0||d.ap==="0");
+/* user record writes: only the main Admin sets/clears Deputy; a Deputy may only approve a WAITING person (pending -> active, default ticks), never an alias of the main Admin */
+function depUOk(k,data){const m=me();if(!m)return true;const o=R[k]&&!R[k].del?R[k].data:null,od=depFlag(o),nd=depFlag(data);
+  if(od!==nd&&!isMain(m))return false;if(nd&&data&&(data.admin||isMain(data)||data.status!=="active"))return false;
+  if(m.admin||!o||String(o.id)===String(m.id)||!isDep(m))return true;
+  return o.status==="pending"&&!!data&&data.status==="active"&&!data.admin&&NK(data.name)!==ADMIN_KEY&&sameExcept(o,data,["status","perms"])}
+/* record approval by a Deputy: only ap 0 -> 1 (+ apBy / apAt / apWhy), nothing else changes */
+function depApOk(kind,o,n){return isDep(me())&&kind!=="u"&&apWait(o)&&!!n&&n.ap===1&&n.apBy===me().name&&sameExcept(o,n,["ap","apBy","apAt","apWhy"])}
+function depTok(u){return u.admin?canFix():!!(sTok()||!sCode())}
+function depApprove(kind,id,why){const u=me();if(!u||!(u.admin||isDep(u))||kind==="u"||!depTok(u))return {ok:false,error:"admin_only"};
+  const r=R[kind+":"+id];if(!r||r.del||!apWait(r.data))return {ok:false,error:"not_waiting"};
+  const d=Object.assign({},r.data,{ap:1,apBy:u.name,apAt:new Date().toISOString()});if(why)d.apWhy=String(why).slice(0,160);
+  return put(kind,id,d)===false?{ok:false,error:"refused"}:{ok:true}}
+function depCancel(kind,id,why){const u=me();if(!u||!(u.admin||isDep(u))||kind==="u"||!depTok(u))return {ok:false,error:"admin_only"};
+  const k=kind+":"+id,r=R[k];if(!r||r.del||!apWait(r.data))return {ok:false,error:"not_waiting"};
+  why=String(why||"").replace(/\s+/g," ").trim().slice(0,160);if(!why)return {ok:false,error:"need_reason"};
+  if(updLock){toast(t("updGo"));return {ok:false,error:"updating"}}
+  const d=Object.assign({},r.data,{cx:1,cxBy:u.name,cxAt:new Date().toISOString(),cxWhy:why});
+  R[k]={kind:kind,id:String(id),u:Math.max(Date.now(),r.u+1),del:1,data:d};dirty[k]=1;saveR();syncSoon();return {ok:true}}
+function depCtl(u,m){return isMain(m)&&u&&u.status==="active"&&!u.admin&&!isMain(u)?`<button type="button" class="sm dep${depFlag(u)?" on":""}" data-dep="${esc(u.id)}" data-on="${depFlag(u)?0:1}" id="depB_${esc(u.id)}">${depFlag(u)?"✓ ":""}🎖️ ${esc(t("depT"))}</button>`:""}  /* VER 16: Fuel Users — one full-width toggle labelled Deputy Admin; several allowed */
+function setDeputy(uid,on){const m=me();if(!isMain(m)){toast(t("depNo"));return false}const u=Object.assign({},users().find(x=>x.id===uid));
+  if(!u.id||u.admin||isMain(u)||u.status!=="active")return false;if(on)u.deputy=1;else delete u.deputy;  /* several Deputies: changing this person never clears another */
+  const ok=put("u",u.id,u)!==false;if(ok)toast(t(on?"depOn":"depOff").replace("%n",u.name));return ok}
+function depAsk(yes){const m=document.createElement("div");m.className="modal navAsk";m.id="depAsk";
+  m.innerHTML=`<div class="card"><h2>${esc(t("depSure"))}</h2><button type="button" class="red" id="depYes">${esc(t("navYes"))}</button><button type="button" class="sec" id="depNo">${esc(t("navNo"))}</button></div>`;
+  document.body.appendChild(m);$("depNo").onclick=()=>m.remove();$("depYes").onclick=()=>{m.remove();yes()}}
+Object.assign(T.en,{depT:"Deputy Admin",depH:"You can approve, reject and cancel waiting people and records, open photos, see all reports and do all daily work. Updates, publishing, Admins, ticks and fixing stay with the main Admin.",depSure:"Are you sure?",depOn:"%n is now Deputy Admin.",depOff:"%n is no longer Deputy Admin.",depNo:"Only the main Admin can do this.",depSrv:"Not saved yet: Deputy approvals work after the next server update. Ask the main Admin.",mainP:"🛡️ Main Admin – protected (cannot be removed, blocked, demoted or renamed)"});
+Object.assign(T.fr,{depT:"Admin adjoint",depH:"Vous pouvez approuver, refuser et annuler les personnes et enregistrements en attente, ouvrir les photos, voir tous les rapports et faire tout le travail du jour. Les mises à jour, la publication, les Admins, les cases et les corrections restent à l'Admin principal.",depSure:"Êtes-vous sûr ?",depOn:"%n est maintenant Admin adjoint.",depOff:"%n n'est plus Admin adjoint.",depNo:"Seul l'Admin principal peut faire ceci.",depSrv:"Pas encore enregistré : les approbations de l'Admin adjoint marchent après la prochaine mise à jour du serveur. Demandez à l'Admin principal.",mainP:"🛡️ Admin principal – protégé (ne peut pas être retiré, bloqué, rétrogradé ni renommé)"});
+Object.assign(T.ar,{depT:"نائب المسؤول",depH:"يمكنك الموافقة على الأشخاص والسجلات المنتظرة ورفضها وإلغاءها، وفتح الصور، ورؤية كل التقارير والقيام بكل العمل اليومي. التحديثات والنشر والمسؤولون والصلاحيات والتصحيح تبقى للمسؤول الرئيسي.",depSure:"هل أنت متأكد؟",depOn:"%n الآن نائب المسؤول.",depOff:"%n لم يعد نائب المسؤول.",depNo:"فقط المسؤول الرئيسي يمكنه القيام بذلك.",depSrv:"لم يُحفظ بعد: موافقات نائب المسؤول تعمل بعد تحديث الخادم القادم. اسأل المسؤول الرئيسي.",mainP:"🛡️ المسؤول الرئيسي – محمي (لا يمكن حذفه أو حظره أو تخفيض رتبته أو تغيير اسمه)"});
+Object.assign(T.af,{depT:"Adjunk-Admin",depH:"Jy kan wagtende mense en rekords goedkeur, afkeur en kanselleer, foto's oopmaak, alle verslae sien en al die daaglikse werk doen. Opdaterings, publisering, Admins, merkies en regstellings bly by die hoof-Admin.",depSure:"Is jy seker?",depOn:"%n is nou Adjunk-Admin.",depOff:"%n is nie meer Adjunk-Admin nie.",depNo:"Net die hoof-Admin kan dit doen.",depSrv:"Nog nie gestoor nie: Adjunk-goedkeurings werk ná die volgende bedienerdatering. Vra die hoof-Admin.",mainP:"🛡️ Hoof-Admin – beskerm (kan nie verwyder, geblok, afgegradeer of hernoem word nie)"});
+Object.assign(window.TMC,{isDep:isDep,canApproveUsers:canApproveUsers,setDeputy:setDeputy,depAsk:depAsk,depUOk:depUOk,depApOk:depApOk,depApprove:depApprove,depCancel:depCancel});
+/* ==== BASE VER 16 DEPUTY ADMIN END ==== */
+/* VER 6 ADMIN FIX RULE (phone): role + token decide, never the team code alone. Admin with a token = fix, even if a team code is saved.
+   A team-code phone with no token counts as staff (the server refuses its fixes). See tests/admin_fix_test_spec.md. */
+function canFix(){const m=me();if(!(m&&m.admin))return false;return !!(sTok()||!sCode())}
+function put(kind,id,data){if(updLock){toast(t("updGo"));return false}const k=kind+":"+id;if(kind==="u"&&R[k]&&!R[k].del&&isMain(R[k].data)&&!mainKept(data)){toast(t("dscMain"));return false}if(kind==="u"&&!depUOk(k,data)){toast(t("depNo"));return false}/* VER 16 */if(kind==="st"&&!stEd()){alert(t("noAccess"));return false}/* TMC Staff */if(kind!=="u"&&R[k]&&!R[k].del&&!canFix()&&!(kind==="st"&&stEd())&&!depApOk(kind,R[k].data,data)){alert(t("fixOnly"));return false}if(kind!=="u"&&!R[k]&&!canKind(kind,"add")){alert(t("noAccess"));return false}const u=Math.max(Date.now(),R[k]?R[k].u+1:0);R[k]={kind:kind,id:String(id),u:u,del:0,data:data};dirty[k]=1;saveR();syncSoon();return true}
+function remove(kind,id){if(updLock){toast(t("updGo"));return false}const k=kind+":"+id;if(kind==="u")return false;if(kind!=="u"&&!canFix()){alert(t("fixOnly"));return false}const u=Math.max(Date.now(),R[k]?R[k].u+1:0);R[k]={kind:kind,id:String(id),u:u,del:1,data:null};dirty[k]=1;saveR();syncSoon();return true}
+/* fix(): Admin changes one field; old value, Admin name and time are kept in data._fix (audit column) and the server "Fix log" tab. */
+function fix(kind,id,field,val){if(!canFix())return false;const k=kind+":"+id,r=R[k];if(!r||r.del)return false;const d=Object.assign({},r.data),old=d[field];if(String(old)===String(val))return true;
+  d._fix=(Array.isArray(d._fix)?d._fix:[]).concat([{f:field,old:old,by:me().name,at:new Date().toISOString()}]);d[field]=val;return put(kind,id,d)!==false}
+function fixBtn(kind,id,field){return canFix()?`<button type="button" class="fixB" data-k="${esc(kind)}" data-i="${esc(id)}" data-f="${esc(field)}">${esc(t("fix"))}</button>`:""}
+function fixedNote(d){const f=d&&Array.isArray(d._fix)&&d._fix[d._fix.length-1];return f?`<span class="hint fixN">✏️ ${esc(t("fixed"))} ${esc(f.by)} · ${esc(String(f.at).slice(0,16).replace("T"," "))}</span>`:""}
+function bindFix(){if(!canFix())return;document.querySelectorAll(".fixB").forEach(b=>b.onclick=()=>{const kind=b.dataset.k,id=b.dataset.i,f=b.dataset.f,r=R[kind+":"+id];if(!r)return;
+  const m=document.createElement("div");m.className="modal";m.innerHTML=`<div class="card"><h2>${esc(t("fixT"))}</h2><textarea id="fixV" rows="3" spellcheck="true" autocorrect="on"></textarea><button type="button" id="fixS">${esc(t("fixSave"))}</button><button type="button" class="sec" id="fixX">${esc(t("close"))}</button></div>`;
+  document.body.appendChild(m);$("fixV").value=r.data[f]==null?"":String(r.data[f]);const x=()=>m.remove();$("fixX").onclick=x;
+  $("fixS").onclick=()=>{const v=$("fixV").value.trim();if(!v)return;fix(kind,id,f,v);x();render()}})}
+window.TMC.fix=fix;window.TMC.canFix=canFix;window.TMC.fixBtn=fixBtn;window.TMC.bindFix=bindFix;window.TMC.fixedNote=fixedNote;
+window.TMC.can=can;window.TMC.canKind=canKind;window.TMC.permsOf=permsOf;
+window.TMC.put=put;window.TMC.remove=remove;window.TMC.all=all;
+const sUrl=()=>L.get("syurl")||C.SYNC_URL,sCode=()=>L.get("sycode")||C.SYNC_CODE;
+const sTok=()=>L.get("tok")||"";
+const tokMode=()=>!!(sUrl()&&!sCode());           // VER 4: no code → name+PIN session token
+const syncOn=()=>!!(sUrl()&&(sCode()||sTok()));
+let netBad=false;                                   // true only when the server can't be reached or rejects us
+function api(body){return fetch(sUrl(),{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({device:dev},body))})
+  .then(r=>r.json()).then(j=>{netBad=false;paintSync();return j},e=>{netBad=true;paintSync();throw e})}
+window.TMC.api=api;
+const pending=()=>Object.keys(dirty).length;
+let sState="",busy=null,tmr=null,fails=0;
+function syncSoon(ms){clearTimeout(tmr);tmr=setTimeout(()=>syncNow(),ms==null?800:ms)}
+let relog=null,relogNo=0,force={};
+function syncNow(){
+  // token phone signed in offline (or token lost): get a new token with this phone's own stored PIN hash
+  // VER 6: an Admin on a team-code phone also gets its own token (so its fixes count as Admin). If that fails, it keeps syncing by code.
+  const adm=me(),codeAdm=!tokMode()&&sUrl()&&sCode()&&adm&&(adm.admin||isDep(adm))&&adm.pinH&&!relogNo;
+  if((tokMode()||codeAdm)&&!sTok()){const u=me();if(!u||!u.pinH)return Promise.resolve(false);
+    if(!relog)relog=api({action:"login",id:u.id,pinH:u.pinH}).then(j=>{relog=null;if(j&&j.ok){L.set("tok",j.token);return syncNow()}if(codeAdm){relogNo=1;return syncNow()}if(j&&j.error!=="locked"){signOut();render()}return false},()=>{relog=null;if(codeAdm){relogNo=1;return syncNow()}syncSoon(30000);return false});
+    return relog}
+  if(!syncOn())return Promise.resolve(false);
+  if(busy)return busy;
+  const keys=Object.keys(dirty),sent={},dS=[];
+  const changes=keys.map(k=>{const r=R[k];sent[k]=r.u;if(isDep(adm)&&((r.kind==="u"&&String(r.id)!==String(adm.id))||(r.kind!=="u"&&r.data&&(r.data.apBy===adm.name&&r.data.ap===1||r.del&&r.data.cx===1))))dS.push(k);return {kind:r.kind,id:r.id,u:r.u,del:r.del,data:r.data}});
+  sState="busy";paintSync();
+  busy=fetch(sUrl(),{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"sync",code:sTok()?undefined:(sCode()||undefined),token:sTok()||undefined,device:dev,since:+(L.get("since")||0),changes:changes})})
+  .then(r=>r.json()).then(j=>{
+    if(j&&!j.ok&&(j.error==="bad_token"||j.error==="not_active")){const hadTok=!!sTok();L.del("tok");if(sCode()&&hadTok){relogNo=0;syncSoon(300)}else if(tokMode()&&hadTok)syncSoon(300)}  // VER 7: re-check now (a discarded user is signed out at once)
+    if(!j||!j.ok)throw new Error(j&&j.error||"sync");
+    Object.keys(sent).forEach(k=>{if(R[k]&&R[k].u===sent[k])delete dirty[k]});
+    const F=force;force={};
+    (j.records||[]).forEach(s=>{const k=s.kind+":"+s.id,u=+s.u||0,loc=R[k];if(F[k]&&!dirty[k]){delete F[k]}else if(loc&&(loc.u>u||(dirty[k]&&loc.u>=u)))return;
+      let d=s.data;if(typeof d==="string"){try{d=d?JSON.parse(d):null}catch(e){d=null}}if(s.kind==="u"&&(s.del||!d)&&loc&&!loc.del&&!(s.del&&d&&d.discarded===1))return;if(s.kind==="u"&&d&&!d.pinH&&d.hasPin&&!d.pinReset&&loc&&loc.data&&loc.data.pinH){d.pinH=loc.data.pinH;d.salt=loc.data.salt}R[k]={kind:s.kind,id:String(s.id),u:u,del:s.del?1:0,data:d}});
+    L.set("since",String(j.now||Date.now()));L.set("lastOk",String(Date.now()));saveR();fails=0;sState="ok";netBad=false;
+    /* VER 6: the server refused a fix (admin_only_fix): tell the user and take the server copy back, so no phone keeps a fix only it has */
+    if(j.refused&&Array.isArray(j.refusedDiscard)&&j.refusedDiscard.length){j.refusedDiscard.forEach(id=>{if(!dirty["u:"+id])force["u:"+id]=1});L.set("since","0");toast(t(j.refusedWhy==="deputy"?"depNo":j.refusedWhy==="main_admin"?"dscMain":j.refusedWhy==="last_admin"?"dscLast":j.refusedWhy==="self"?"dscSelf":"dscTok"));syncSoon(200)}
+    else if(j.refused&&j.refusedWhy==="admin_only_fix"){Object.keys(sent).forEach(k=>{if(k.indexOf("u:")!==0&&!dirty[k])force[k]=1});L.set("since","0");toast(t("fixRef"));syncSoon(200)}
+    else if(dS.length&&(!j.dep||j.refusedWhy==="deputy")){dS.forEach(k=>{if(!dirty[k])force[k]=1});L.set("since","0");toast(t("depSrv"));syncSoon(200)}  /* VER 16: server without the Deputy update -> take the server copy back */
+    return true})
+  .catch(e=>{fails++;sState="err";netBad=true;syncSoon(navigator.onLine?Math.min(120000,5000*Math.pow(2,fails-1)):60000);return false})
+  .then(ok=>{busy=null;paintSync();if(ok)phSoon(1000);try{onData()}catch(e){console.warn(e)}if(ok&&pending())syncSoon(300);return ok});
+  return busy;
+}
+/* Restore a backup: MERGES records only. Never removes users or any record; a backup with no users keeps the current users. */
+function restoreBackup(b){const recs=Array.isArray(b)?b:(b&&(b.records||b.R))||[];const list=Array.isArray(recs)?recs:Object.keys(recs).map(k=>recs[k]);let n=0;
+  list.forEach(s=>{if(!s||!s.kind||s.id==null||s.del)return;let d=s.data;if(typeof d==="string"){try{d=JSON.parse(d)}catch(e){return}}if(d==null||typeof d!=="object")return;
+    const k=s.kind+":"+s.id,loc=R[k];if(loc&&!loc.del&&(+s.u||0)<=loc.u)return;if(s.kind==="u"&&loc&&!loc.del)return;
+    R[k]={kind:s.kind,id:String(s.id),u:Math.max(+s.u||0,loc?loc.u+1:0),del:0,data:d};dirty[k]=1;n++});
+  saveR();syncSoon();return n}
+window.TMC.restoreBackup=restoreBackup;
+window.TMC.syncNow=syncNow;window.TMC.pending=pending;
+addEventListener("online",()=>syncSoon(100));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){syncSoon(100);checkUpdate()}});
+setInterval(()=>{if(!document.hidden)syncNow()},60000);
+
+/* ---------------- Users / session ---------------- */
+const users=()=>all("u");
+const approved=u=>u&&u.status==="active";
+const hasAdmin=()=>users().some(u=>approved(u)&&u.admin);
+async function H(pin,salt){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+":"+pin));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("")}
+function me(){const id=L.get("uid"),ok=L.get("uok");if(!id||!ok)return null;const u=users().find(x=>x.id===id);if(!u||!approved(u)||ok!==u.id+":"+u.pinH)return null;return u}
+window.TMC.me=me;
+function signOut(){L.del("uid");L.del("uok");L.del("tok");relogNo=0}  // VER 6: always drop the token, so the next person on this phone never gets the Admin's token
+function fails_(k){const F=L.j("pinFail",{}),now=Date.now();return (F[k]||[]).filter(x=>now-x<36e5)}
+function addFail(k){const F=L.j("pinFail",{});F[k]=fails_(k).concat([Date.now()]);L.sj("pinFail",F)}
+function clearFail(k){const F=L.j("pinFail",{});delete F[k];L.sj("pinFail",F)}
+
+/* ---------------- Screens ---------------- */
+let tab="home",flow=null; // flow = sign-in sub-screen
+function card(inner){return `<div class="full"><div class="signin"><div class="card"><img class="logo" src="icons/icon-192.png" alt="">${inner}${insHTML()}</div><div id="ncW" class="bar ncW ncBox"></div></div></div>`}
+function langBtns(){return `<div class="langs">${["en","fr","af","ar"].map(l=>`<button type="button" class="langB${l===lang?" on":" sec"}" data-lang="${l}">${langName(l)}</button>`).join("")}</div>`}
+function pinInput(id,ph){return `<div class="pw"><input id="${id}" name="${C.APP_ID}-${id}-${Math.random().toString(36).slice(2,7)}" class="msk" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" placeholder="${esc(ph)}"><button type="button" class="eye" data-eye="${id}">👁</button></div>`}
+/* Redraw guard: once the user types or ticks in a form, a background sync does not redraw (and wipe) it.
+   The new data shows on the next render() (Save, Back, tab change). Fields marked data-nodirty and the language picker don't count. */
+let formDirty=0;document.addEventListener("input",e=>{const el=e.target;if(el&&el.closest&&el.closest("#app")&&!el.dataset.nodirty&&el.id!=="langSel"&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))formDirty=1},true);
+window.TMC.formDirty=()=>formDirty;
+function render(){
+  formDirty=0;applyLang();const A=$("app");
+  const u=me();
+  if(!u){A.innerHTML=signinHTML();bindSignin();return}
+  flow=null;
+  if(tab==="users"&&!canApproveUsers(u))tab="home";if(tab==="work"&&!workOk(u))tab="home";if((tab==="stadd"||tab==="ststat")&&!stEd(u))tab="home";if(tab==="reports"&&!(repOk(u)&&REPORTS.length))tab="home";
+  A.innerHTML=`<header id="hBand"><img src="icons/icon-192.png" alt=""><div class="t"><span class="tN">${esc(C.SHORT)}</span><span class="hVer" id="hVer" dir="ltr">${esc(appLabel())}</span></div><span class="hS" id="hS"><span id="sDot" class="dot"></span><span id="sTime" class="sTime"></span></span><select id="hLang" class="hLang" aria-label="Language">${LANGS.map(l=>`<option value="${l}"${l===lang?" selected":""}>${l.toUpperCase()}</option>`).join("")}</select></header>
+  <main><div id="ncW" class="bar ncW"></div><div id="updW" class="bar updW"></div><div id="pendW" class="bar pendW"></div><div id="view">${viewHTML(u)}</div></main>
+  <nav class="tabs">${tabsOf(u).map(x=>navBtn(...x)).join("")}</nav>`;
+  bindMain(u);paintSync();paintUpd();fitTabs();
+}
+/* ONE list feeds the bottom tabs AND the Home tiles (same screens, icons, names, order) */
+/* VER 17 NEW STANDARD LAYOUT (Johan, 1 Dec 2026): exactly 5 bottom tabs Home 🏠 / Reports / Share app 📲 / Users / Settings. Work is a Home tile; What I can do and Sync live inside Settings; Log out is on Home only. */
+function tabsOf(u){return [["home","🏠"],...(repOk(u)&&REPORTS.length?[["reports","📊"]]:[]),["share","📲"],...(canApproveUsers(u)?[["users","👥",users().filter(x=>x.status==="pending").length]]:[]),["settings","⚙️"]]}
+/* Home tiles = work items only (never a copy of a bottom tab). Apps add their own tiles here. */
+function tilesOf(u){return stEd(u)?[["work","👥"],["stadd","➕"],["ststat","🔄"]]:[["work","🪪"]]}  /* TMC Staff: Admin + Deputy get the 3 tiles; everyone else only 🪪 My details */
+const TABOF={work:"home",stadd:"home",ststat:"home",can:"settings",sync:"settings"};
+function repOk(u){u=u||me();return !!u&&(!!u.admin||isDep(u)||can("reports",u))}  /* TMC Staff: Admin, Deputies and anyone with the Reports tick */
+function workOk(u){return (C.PERMS||[]).length===0||["view","add","reports","export"].some(p=>can(p,u))}
+function navBtn(k,ic,n){return `<button type="button" data-tab="${k}" class="${(TABOF[tab]||tab)===k?"on":""}"><span class="ticon">${ic}</span><span class="tlab">${esc((k==="home"?"🏠 ":"")+t(k))}</span>${n?`<span class="badge">${n}</span>`:""}</button>`}
+function fitTabs(){document.querySelectorAll("nav.tabs .tlab").forEach(el=>{el.style.fontSize="";let fs=parseFloat(getComputedStyle(el).fontSize)||12;while(el.scrollWidth>el.clientWidth+0.5&&fs>7){fs=Math.round((fs-0.5)*10)/10;el.style.fontSize=fs+"px"}});const n=document.querySelector("nav.tabs");if(n)document.documentElement.style.setProperty("--tabh",(n.offsetHeight+12)+"px")}
+addEventListener("resize",fitTabs);
+window.TMC.render=render;
+
+function signinHTML(){
+  const f=flow||{s:"name"};
+  if(f.s==="loading")return card(`<h2>${esc(t("loading"))}</h2>`);
+  if(f.s==="net")return card(`<h2>📶 ${esc(t("netT"))}</h2><p class="hint">${esc(t("netH"))}</p><button type="button" id="fRetry">${esc(t("retry"))}</button><button type="button" class="sec" id="fOther">${esc(t("other"))}</button>`);
+  if(f.s==="pin")return card(`<h2>${esc(t("pinT"))}</h2><p><b>${esc(f.u.name)}</b></p>${pinInput("fPin",t("pin"))}<p class="err" id="fErr"></p><button type="button" id="fGo">${esc(t("go"))}</button><button type="button" class="sec" id="fOther">${esc(t("other"))}</button>`);
+  if(f.s==="set")return card(`<h2>${esc(f.setup?t("setupT"):t("setT"))}</h2><p><b>${esc(f.u.name)}</b></p><p class="hint">${esc(f.setup?t("setupH"):t("setH"))}</p>${pinInput("fPin",t("pin"))}${pinInput("fPin2",t("pin2"))}<p class="err" id="fErr"></p><button type="button" id="fSet">${esc(t("save"))}</button><button type="button" class="sec" id="fOther">${esc(t("other"))}</button>`);
+  if(f.s==="wait")return card(`<h2>⏳ ${esc(t("waitT"))}</h2><p class="hint">${esc(t("waitH").replace("%n",f.name))}</p><button type="button" id="fCheck">${esc(t("check"))}</button><button type="button" class="sec" id="fOther">${esc(t("other"))}</button>`);
+  if(f.s==="dup")return card(`<h2 id="dupT">✋ ${esc(t("dupT"))}</h2><p class="hint" style="font-size:18px">${esc(t("dupH"))}</p><button type="button" id="fCheck" style="min-height:60px">${esc(t("check"))}</button><button type="button" class="sec" id="fOther" style="min-height:60px">${esc(t("other"))}</button>`);
+  if(f.s==="gone")return card(`<h2 id="goneT">❌ ${esc(t("goneT"))}</h2><p class="hint" style="font-size:18px">${esc(t("goneH"))}</p><button type="button" id="fAgain" style="min-height:60px">${esc(t("again"))}</button><button type="button" class="sec" id="fOther" style="min-height:60px">${esc(t("other"))}</button>`);
+  if(f.s==="rej")return card(`<h2>❌ ${esc(t("rejT"))}</h2><p class="hint">${esc(t("rejH"))}</p><button type="button" class="sec" id="fOther">${esc(t("other"))}</button>`);
+  if(f.s==="blk")return card(`<h2>⛔ ${esc(t("blkT"))}</h2><p class="hint">${esc(t("blkH"))}</p><button type="button" class="sec" id="fOther">${esc(t("other"))}</button>`);
+  return `<div class="full tmcS" style="--tmcS-c:${esc(C.COLOR)};--tmcS-cd:${esc(C.COLOR_DARK)}"><div class="signin"><div class="card"><img class="tmcS-logo logo" src="icons/icon-192.png" width="84" height="84" alt=""><h2 class="tmcS-t">${esc(C.NAME)}</h2><select id="langSel" class="tmcS-lang" aria-label="Language">${LANGS.map(l=>`<option value="${l}"${l===lang?" selected":""}>🌐 ${langName(l)}</option>`).join("")}</select><input id="fName" class="tmcS-name" name="${C.APP_ID}-who" type="text" autocomplete="off" autocapitalize="words" spellcheck="true" autocorrect="on" data-lpignore="true" data-1p-ignore="true" placeholder="${esc(t("nameH"))}" value="${esc(L.get("lastName")||"")}"><p class="err tmcS-err" id="fErr"></p><button type="button" id="fName2" class="tmcS-go">${esc(t("go"))}</button>${insHTML()}</div><div id="ncW" class="bar ncW ncBox" role="alert"></div></div></div>`;
+}
+function err(m){const e=$("fErr");if(e){e.textContent=m;e.style.display="block"}}
+function bindCommon(){
+  document.querySelectorAll("#langSel").forEach(b=>b.onchange=()=>{lang=b.value;L.set("lang",lang);render()});
+  document.querySelectorAll("[data-eye]").forEach(b=>b.onclick=()=>{const i=$(b.dataset.eye);i.classList.toggle("shw")});
+  bindIns();
+}
+function bindSignin(){
+  bindCommon();
+  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+  on("fOther",()=>{flow=null;render()});
+  on("fName2",()=>startName($("fName").value));
+  const n=$("fName");if(n)n.onkeydown=e=>{if(e.key==="Enter")startName(n.value)};
+  on("fRetry",()=>startName(flow.name));
+  on("fCheck",()=>{if(tokMode())return srvLookup(flow.name,false);const nm=flow.name;syncNow().then(()=>{const K=NK(nm);if(!users().some(u=>NK(u.name)===K)){flow={s:"gone",name:nm};return render()}lookup(nm)})});  // VER 7: request discarded → offer a fresh one
+  on("fAgain",()=>startName(flow.name));
+  on("fGo",checkPin);on("fSet",setPin);
+  const p=$("fPin");if(p){p.focus();p.onkeydown=e=>{if(e.key==="Enter")(flow.s==="pin"?checkPin:setPin)()}}
+}
+/* VER 4 token flow: ask the script who this name is (works on a fresh phone with no code) */
+async function startName(raw){
+  const name=clean(raw);if(!name)return err(t("needName"));
+  L.set("lastName",name);
+  if(tokMode())return srvLookup(name,true);
+  // fresh phone / reinstall: pull everything from the Sheet BEFORE matching the name
+  if(syncOn()&&!(+(L.get("since")||0)>0)){flow={s:"loading",name:name};render();await syncNow();
+    if(!(+(L.get("since")||0)>0)&&!users().length){flow={s:"net",name:name};render();return}}
+  lookup(name);
+}
+async function srvLookup(name,reg){
+  flow={s:"loading",name:name};render();
+  let j;try{j=await api({action:"status",name:name});if(j&&j.ok&&j.state==="none"&&reg)j=await api({action:"register",name:name})}catch(e){j=null}
+  if(!j||!j.ok){if(users().length)return lookup(name,true);flow={s:"net",name:name};return render()}
+  const st=j.state;
+  if(st==="active"){const u=users().find(x=>x.id===j.id)||{id:j.id,name:j.name};flow={s:j.hasPin?"pin":"set",u:Object.assign({},u,{name:j.name,salt:j.salt||u.salt}),name:name,srv:1};return render()}
+  if(st==="setup"){flow={s:"set",setup:true,u:{id:"",name:C.ADMIN_NAME},name:name,srv:1};return render()}
+  if(st==="blocked"){flow={s:"blk",name:name};return render()}
+  if(st==="rejected"){flow={s:"rej",name:name};return render()}
+  if(st==="dup"||(st==="pending"&&j.other)){flow={s:"dup",name:name,srv:1};return render()}  // ONE request per name per app
+  if(st==="none"&&!reg){flow={s:"gone",name:name};return render()}  // VER 7: the Admin discarded this request
+  flow={s:"wait",name:name,srv:1};render();
+}
+async function gotToken(j,u){
+  L.set("tok",j.token);L.del("since");await syncNow();
+  const me_=users().find(x=>x.id===j.id);
+  if(!me_){flow={s:"net",name:flow&&flow.name};return render()}
+  if(!me_.pinH&&u&&u.pinH){me_.pinH=u.pinH;me_.salt=u.salt;saveR()}
+  L.set("uid",me_.id);L.set("uok",me_.id+":"+me_.pinH);tab="home";flow=null;render();
+}
+function lookup(name,localOnly){
+  if(tokMode()&&!localOnly)return srvLookup(name,true);
+  const K=NK(name),all_=users().filter(u=>NK(u.name)===K),ok=all_.filter(approved);
+  if(ok.length===1){if(!ok[0].pinH&&ok[0].hasPin&&!tokMode()&&navigator.onLine&&!localOnly)return srvLookup(name,true);if((tokMode()||ok[0].hasPin)&&!ok[0].pinH){flow={s:"net",name:name};return render()}  // token phones only hold their own PIN hash
+    flow={s:ok[0].pinH?"pin":"set",u:ok[0],name:name};return render()}
+  if(ok.length===0){
+    if(all_.some(u=>u.status==="blocked")){flow={s:"blk",name:name};return render()}
+    if(all_.some(u=>u.status==="rejected")){flow={s:"rej",name:name};return render()}
+    if(!hasAdmin()&&K===ADMIN_KEY){flow={s:"set",setup:true,u:{id:"u"+Date.now(),name:C.ADMIN_NAME,status:"active",admin:1,dev:dev,at:new Date().toISOString()},name:name};return render()}
+  }
+  // no single approved match (none, or 2+ sharing the key): a normal approval request
+  if(tokMode()){flow={s:"net",name:name};return render()}  // token phones register on the server only
+  const own=users().find(u=>u.status==="pending"&&NK(u.name)===K&&(ok.length<2||(u.dev===dev&&clean(u.name).toLowerCase()===name.toLowerCase())));
+  if(!own&&ok.length<2&&users().some(u=>NK(u.name)===K&&(u.status==="pending"||u.status==="active"))){flow={s:"dup",name:name};return render()}  // ONE request per name per app
+  if(!own){const r={id:"r"+Date.now(),name:name,status:"pending",dev:dev,at:new Date().toISOString()};put("u",r.id,r)}
+  flow={s:"wait",name:name};render();
+}
+async function checkPin(){
+  const u=flow.u,k=NK(u.name),v=$("fPin").value;
+  let F=fails_(k);
+  if(F.length>=5){$("fPin").value="";return err(t("pinLock").replace("%m",Math.max(1,Math.ceil((F[0]+36e5-Date.now())/6e4))))}
+  if(flow.srv&&navigator.onLine){let j=null;try{j=await api({action:"login",id:u.id,pinH:await H(v,u.salt)})}catch(e){}
+    if(j&&j.ok){clearFail(k);return gotToken(j,Object.assign({},u,{pinH:await H(v,u.salt)}))}
+    if(j){addFail(k);$("fPin").value="";return err(j.error==="locked"?t("pinLock").replace("%m",Math.max(1,Math.ceil(((j.until||Date.now()+36e5)-Date.now())/6e4))):t("pinWrong"))}}
+  if(u.pinH&&await H(v,u.salt)===u.pinH){clearFail(k);L.set("uid",u.id);L.set("uok",u.id+":"+u.pinH);tab="home";flow=null;render();return}
+  addFail(k);F=fails_(k);$("fPin").value="";
+  err(F.length>=5?t("pinLock").replace("%m",60):t("pinWrong"));
+}
+async function setPin(){
+  const a=$("fPin").value,b=$("fPin2").value;
+  if(!/^[0-9]{4,6}$/.test(a))return err(t("pinBad"));if(a!==b)return err(t("pinDiff"));
+  const u=Object.assign({},flow.u),salt=Math.random().toString(36).slice(2,12);u.salt=salt;u.pinH=await H(a,salt);
+  if(flow.srv){let j=null;try{j=await api({action:"setpin",id:u.id,setup:flow.setup?1:0,name:flow.name,salt:salt,pinH:u.pinH})}catch(e){}
+    if(j&&j.ok)return gotToken(j,u);return err(j?j.error:t("ncT"))}
+  put("u",u.id,u);L.set("uid",u.id);L.set("uok",u.id+":"+u.pinH);tab="home";flow=null;render();
+}
+
+/* ---------------- Main views ---------------- */
+function viewHTML(u){
+  if(tab==="work")return workHTML(u);
+  if(tab==="stadd")return staddHTML(u);
+  if(tab==="ststat")return ststatHTML(u);
+  if(tab==="users")return usersHTML(u);
+  if(tab==="settings")return settingsHTML(u);
+  if(tab==="can")return canHTML(u);
+  if(tab==="share")return shareHTML(u);
+  if(tab==="sync")return syncHTML(u);
+  if(tab==="reports")return repScreenHTML(u);
+  const np=users().filter(x=>x.status==="pending").length;
+  return `<div class="box hhero" id="hHero"><img src="icons/icon-192.png" alt="" width="64" height="64"><div><h2>${esc(C.NAME)}</h2><div id="hDate">${esc(new Date().toLocaleDateString(dLoc(),{weekday:"long",day:"numeric",month:"long",year:"numeric"}))}</div><div class="hhi" id="hHello">👋 ${esc(t("hello"))}, ${esc(u.name)}</div></div></div><button type="button" class="sec loBand" id="hOut">${esc(t("logout"))}</button>
+  <div class="tiles">${tilesOf(u).map(([k,ic,n])=>`<button type="button" class="tile" data-tab="${k}"><b>${tileIco(k,u,ic)}</b>${esc(tileLab(k,u))}${n?` (${n})`:""}</button>`).join("")}</div>`;
+}
+/* ---- PHOTO: every photo field = 2 big buttons (camera OR phone gallery), same handler ----
+   photoHTML(id) -> HTML; bindPhoto(id, cb) -> cb(dataUrl) after resize/compress (VER 9: max 800px, JPEG 0.5 → ≤ ~100 KB). */
+function photoHTML(id){return `<div class="phPick" id="${id}"><label class="phCam"><input type="file" accept="image/*" capture="environment" data-ph="${id}">${esc(t("phTake"))}</label><label class="alt phGal"><input type="file" accept="image/*" data-ph="${id}">${esc(t("phPick"))}</label></div>`}
+function shrinkPhoto(file,max,q){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{const k=Math.min(1,(max||1280)/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",q||0.7))};im.src=r.result};r.readAsDataURL(file)})}
+function bindPhoto(id,cb){document.querySelectorAll(`input[data-ph="${id}"]`).forEach(i=>i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;window.TMC.lastPhotoFrom=i.hasAttribute("capture")?"camera":"phone";phSmall(f).then(cb).catch(()=>{});i.value=""})}
+window.TMC.photoHTML=photoHTML;window.TMC.bindPhoto=bindPhoto;window.TMC.shrinkPhoto=shrinkPhoto;
+/* ---- VER 9 PHOTOS TO DRIVE (Johan 1 Nov 2026) ----
+   Photo is made small on the phone (max 800px, JPEG ~0.5, aim 50-100 KB, digits still readable), kept in THIS app's own
+   on-phone queue (IndexedDB "<APP_ID>_photos") until the upload worked, then sent to the app's own Drive folder (made by its
+   own Code.gs). The server adds a "pl" record (link only) that syncs to every phone; the Sheet shows the Drive link.
+   Offline = it waits and retries. Old photos: TMC.phBackfill([{id,d,at,ref}]) sends them in small batches (2 at a time),
+   skipping any older than 2 months. Admin: TMC.phBtn(id) = big "View photo" button. Server deletes photos older than 2 months daily.
+   TMC.phKeep(dataUrl,ref[,id[,at]]) -> photo id (put that id in your record). TMC.phState(id) -> drive|removed|phone|none. */
+Object.assign(T.en,{phView:"🖼️ View photo",phGone:"Photo removed (older than 2 months)",phWait:"Photo not sent yet (still on the phone)",phClose:"✖ Close",phLoad:"Loading photo…",phNo:"Photo not found."});
+Object.assign(T.fr,{phView:"🖼️ Voir la photo",phGone:"Photo supprimée (plus de 2 mois)",phWait:"Photo pas encore envoyée (encore sur le téléphone)",phClose:"✖ Fermer",phLoad:"Chargement de la photo…",phNo:"Photo introuvable."});
+Object.assign(T.ar,{phView:"🖼️ عرض الصورة",phGone:"تم حذف الصورة (أقدم من شهرين)",phWait:"الصورة لم تُرسل بعد (ما زالت على الهاتف)",phClose:"✖ إغلاق",phLoad:"جاري تحميل الصورة…",phNo:"الصورة غير موجودة."});
+Object.assign(T.af,{phView:"🖼️ Kyk foto",phGone:"Foto verwyder (ouer as 2 maande)",phWait:"Foto nog nie gestuur nie (nog op die foon)",phClose:"✖ Maak toe",phLoad:"Foto laai…",phNo:"Foto nie gevind nie."});
+const PH_DAYS=60,PH_MAX=800,PH_Q=0.5,PH_AIM=136000;   // 136000 base64 chars ≈ 100 KB
+let phDbP=null;
+function phDb(){return phDbP||(phDbP=new Promise((ok,no)=>{try{const r=indexedDB.open(P+"photos",1);r.onupgradeneeded=()=>r.result.createObjectStore("q",{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}))}
+function phTx(mode,f){return phDb().then(db=>new Promise((ok,no)=>{const tx=db.transaction("q",mode),s=tx.objectStore("q");let out;const r=f(s);if(r)r.onsuccess=()=>{out=r.result};tx.oncomplete=()=>ok(out);tx.onerror=()=>no(tx.error)}))}
+const phQ={all:()=>phTx("readonly",s=>s.getAll()).then(a=>a||[]),get:id=>phTx("readonly",s=>s.get(id)),put:o=>phTx("readwrite",s=>s.put(o)),del:id=>phTx("readwrite",s=>s.delete(id))};
+const phOld=at=>Date.now()-(Date.parse(at)||Date.now())>PH_DAYS*864e5;
+const phRec=id=>{const r=R["pl:"+id];return r&&!r.del?r.data:null};
+function phState(id){const d=phRec(id);return d?(d.removed?"removed":"drive"):(phLocal[id]?"phone":"none")}
+const phLocal={};   // ids waiting in this phone's queue (filled from IndexedDB at start)
+function phSmall(file){return shrinkPhoto(file,PH_MAX,PH_Q).then(d=>d.length<=PH_AIM?d:shrinkPhoto(file,PH_MAX,0.4)).then(d=>d.length<=PH_AIM?d:shrinkPhoto(file,PH_MAX,0.3))}
+function phKeep(d,ref,id,at){id=String(id||("ph"+Date.now()+Math.random().toString(36).slice(2,6)));phLocal[id]=1;
+  phQ.put({id:id,d:String(d),at:at||new Date().toISOString(),ref:String(ref||"").slice(0,80)}).then(()=>phSoon(300)).catch(e=>console.warn(e));return id}
+function phBackfill(list){return phQ.all().then(q=>{const have={};q.forEach(o=>have[o.id]=1);let n=0;
+  (list||[]).forEach(o=>{if(!o||!o.id||!o.d||have[o.id]||phRec(o.id)||phOld(o.at))return;phKeep(o.d,o.ref,o.id,o.at);n++});return n}).catch(()=>0)}
+let phBusy=false,phTmr=null,phFails=0;
+function phSoon(ms){clearTimeout(phTmr);phTmr=setTimeout(phPump,ms==null?2000:ms)}
+function phPump(){if(phBusy||!syncOn()||!navigator.onLine)return Promise.resolve(0);if(tokMode()&&!sTok())return Promise.resolve(0);phBusy=true;let sent=0;
+  return phQ.all().then(q=>{q.sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+    const go=q.slice(0,2);   // small batches: 2 photos, then a pause
+    return go.reduce((p,o)=>p.then(()=>{if(phOld(o.at)||phRec(o.id)){delete phLocal[o.id];return phQ.del(o.id)}
+      return api({action:"photo",token:sTok()||undefined,code:sTok()?undefined:(sCode()||undefined),id:o.id,d:o.d,at:o.at,ref:o.ref}).then(j=>{
+        if(j&&j.ok){sent++;delete phLocal[o.id];return phQ.del(o.id)}                         // only now the phone copy goes
+        if(j&&/^(bad_photo|bad_id|too_big)$/.test(j.error||"")){delete phLocal[o.id];return phQ.del(o.id)}
+        throw new Error(j&&j.error||"photo")})}),Promise.resolve()).then(()=>q.length-go.length)})
+  .then(left=>{phBusy=false;phFails=0;if(sent)syncSoon(200);if(left>0)phSoon(15000);return sent})
+  .catch(e=>{phBusy=false;phFails++;phSoon(Math.min(300000,15000*Math.pow(2,phFails-1)));return sent})}
+phQ.all().then(q=>{q.forEach(o=>phLocal[o.id]=1);if(q.length)phSoon(5000)}).catch(()=>{});
+addEventListener("online",()=>phSoon(1500));
+function phBtn(id){const u=me();if(!id||!u||!(u.admin||isDep(u)))return "";const s=phState(id);
+  if(s==="removed")return `<p class="hint phGone">${esc(t("phGone"))}</p>`;
+  return `<button type="button" class="phView" data-phv="${esc(id)}">${esc(t("phView"))}</button>`}
+function phShow(src,msg){let o=document.getElementById("phOv");if(!o){o=document.createElement("div");o.id="phOv";o.className="phOv";document.body.appendChild(o)}
+  o.innerHTML=`${src?`<img alt="" src="${esc(src)}">`:`<p class="phMsg">${esc(msg||"")}</p>`}<button type="button" id="phOvX">${esc(t("phClose"))}</button>`;$("phOvX").onclick=()=>o.remove()}
+function phView(id){const u=me();if(!u||!(u.admin||isDep(u)))return Promise.resolve(false);
+  return phQ.get(id).catch(()=>null).then(o=>{if(o&&o.d){phShow(o.d);return true}const d=phRec(id);
+    if(d&&d.removed){phShow("",t("phGone"));return false}if(window.TMC.phLocalGet){const x=window.TMC.phLocalGet(id);if(x){phShow(x);return true}}
+    if(!d){phShow("",t("phWait"));return false}phShow("",t("phLoad"));
+    return api({action:"photoget",token:sTok()||undefined,id:id}).then(j=>{if(j&&j.ok&&j.d){phShow(j.d);return true}phShow("",t(j&&j.error==="photo_removed"?"phGone":"phNo"));return false},()=>{phShow("",t("ncT"));return false})})}
+document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.target.closest("[data-phv]");if(b){e.preventDefault();phView(b.getAttribute("data-phv"))}});
+window.TMC.phKeep=phKeep;window.TMC.phBackfill=phBackfill;window.TMC.phPump=phPump;window.TMC.phState=phState;window.TMC.phBtn=phBtn;window.TMC.phView=phView;window.TMC.phSmall=phSmall;window.TMC.phQueue=()=>phQ.all();window.TMC.PH_DAYS=PH_DAYS;
+/* ---- REPORT: green company table (CONFIG REPORT_COLOR). rows=[[label,value],...] ---- */
+function reportHTML(title,rows){const tot=rows.reduce((a,r)=>a+(+r[1]||0),0);return `<div class="repH">📊 ${esc(title)}</div><table class="rep"><thead><tr><th>${esc(t("rpItem"))}</th><th>${esc(t("rpQty"))}</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</tbody><tfoot><tr><td>${esc(t("rpTot"))}</td><td>${tot}</td></tr></tfoot></table>`}
+window.TMC.reportHTML=reportHTML;
+
+/* ==== STANDARD REPORTS SCREEN (every app) ====
+   TMC.addReport({id, title:{en,fr,ar}|"key", cols:[{key,label:{en,fr,ar}|"key",num:true,d:0,sum:true}], rows:(from,to)=>[{key:value}], totalLabel?})
+   - from/to = "YYYY-MM-DD" (inclusive). Rows are filtered by the app. Totals = sum of cols with sum:true.
+   - Seen only by Admin or users with the 📊 Reports tick. Green REPORT_COLOR table, Excel (SUM formulas), Print, Back. */
+const REPORTS=[];let rp={id:null,p:"today",from:"",to:""};
+function addReport(d){const i=REPORTS.findIndex(r=>r.id===d.id);if(i>=0)REPORTS[i]=d;else REPORTS.push(d);return d}
+const tx=v=>v==null?"":typeof v==="object"?(v[lang]||v.en||""):t(v);
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function rpRange(){const n=new Date(),td=ymd(n);if(rp.p==="month")return [td.slice(0,8)+"01",ymd(new Date(n.getFullYear(),n.getMonth()+1,0))];if(rp.p==="pick"){let f=rp.from||td,to=rp.to||f;if(to<f){const x=f;f=to;to=x}return [f,to]}return [td,td]}
+function rpData(def){const [f,to]=rpRange(),rows=(def.rows(f,to)||[]),tot={};def.cols.forEach(c=>{if(c.sum)tot[c.key]=rows.reduce((a,r)=>a+(+r[c.key]||0),0)});return {f:f,to:to,rows:rows,tot:tot}}
+const fmtN=(v,d)=>v==null||v===""?"":(+v).toFixed(d||0);
+/* table in the company green (same look as TMC.reportHTML) */
+function repTable(def,D){const cs=def.cols;return `<div class="repH">📊 ${esc(tx(def.title))}</div><p class="hint" id="rpPer">${esc(t("rpPeriod"))}: ${esc(D.f===D.to?D.f:D.f+" → "+D.to)}</p><table class="rep"><thead><tr>${cs.map(c=>`<th${c.num?' class="nm"':""}>${esc(tx(c.label))}</th>`).join("")}</tr></thead><tbody>${D.rows.length?D.rows.map(r=>`<tr>${cs.map(c=>`<td${c.num?' class="nm"':""}>${esc(c.num?fmtN(r[c.key],c.d):r[c.key])}</td>`).join("")}</tr>`).join(""):`<tr><td colspan="${cs.length}">${esc(t("rpNone"))}</td></tr>`}</tbody><tfoot><tr>${cs.map((c,i)=>`<td${c.num?' class="nm"':""}>${i===0?esc(tx(def.totalLabel||"rpTot")):c.sum?esc(fmtN(D.tot[c.key],c.d)):""}</td>`).join("")}</tr></tfoot></table>`}
+const XL=(()=>{const CT=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;CT[n]=c>>>0}
+ const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CT[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+ const zip=fs=>{const E=new TextEncoder(),P=[],D=[];let off=0;const u16=(a,v)=>a.push(v&255,(v>>8)&255),u32=(a,v)=>a.push(v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255);
+  fs.forEach(([n,s])=>{const nb=E.encode(n),db=E.encode(s),c=crc(db),h=[];u32(h,0x04034b50);u16(h,20);u16(h,0x0800);u16(h,0);u16(h,0);u16(h,0x21);u32(h,c);u32(h,db.length);u32(h,db.length);u16(h,nb.length);u16(h,0);
+   const hb=new Uint8Array(h);P.push(hb,nb,db);const d=[];u32(d,0x02014b50);u16(d,20);u16(d,20);u16(d,0x0800);u16(d,0);u16(d,0);u16(d,0x21);u32(d,c);u32(d,db.length);u32(d,db.length);u16(d,nb.length);u16(d,0);u16(d,0);u16(d,0);u16(d,0);u32(d,0);u32(d,off);D.push(new Uint8Array(d),nb);off+=hb.length+nb.length+db.length});
+  const ds=D.reduce((a,b)=>a+b.length,0),e=[];u32(e,0x06054b50);u16(e,0);u16(e,0);u16(e,fs.length);u16(e,fs.length);u32(e,ds);u32(e,off);u16(e,0);return new Blob([...P,...D,new Uint8Array(e)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})};
+ const x=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"");
+ const col=i=>{let s="";i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s};
+ /* cell = value | {v, s:"h"|"b"|"a"|"t"|"title"|"bold", d:decimals, f:formula}; rows=[[cell,...],...] */
+ function book(name,rows,widths,rc){rc=String(rc||"#1B7F3B").replace("#","").toUpperCase();const FILL={h:rc,a:"E8F3EC",t:"CDE3D4"},FMT={1:164,2:165,3:166};const X=[[0,0,0,0]],xi={};
+  const sid=(s,d,num)=>{const fill=s==="h"?2:s==="a"?3:s==="t"?4:0,font=s==="h"?1:s==="t"?2:s==="title"?3:s==="bold"?4:0,fmt=num&&d!=null?(d===0?1:FMT[d]||0):0,bd=(s==="h"||s==="a"||s==="t"||s==="b")?1:0,k=[fill,font,fmt,bd].join();if(xi[k]==null){xi[k]=X.length;X.push([fill,font,fmt,bd])}return xi[k]};
+  let sd="";rows.forEach((r,ri)=>{sd+=`<row r="${ri+1}"${(r||[]).some(c=>c&&c.s==="h"&&String(c.v).length>14)?' ht="46" customHeight="1"':""}>`;(r||[]).forEach((c,ci)=>{if(c==null||c==="")return;const o=typeof c==="object"?c:{v:c},ref=col(ci)+(ri+1),num=typeof o.v==="number"&&isFinite(o.v),st=sid(o.s,o.d,num||!!o.f);
+   if(o.f)sd+=`<c r="${ref}" s="${st}"><f>${x(o.f)}</f>${num?`<v>${o.v}</v>`:""}</c>`;else if(num)sd+=`<c r="${ref}" s="${st}"><v>${o.v}</v></c>`;else if(o.v==null||o.v===""){if(o.s)sd+=`<c r="${ref}" s="${st}"/>`}else sd+=`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${x(o.v)}</t></is></c>`});sd+="</row>"});
+  const cols=widths&&widths.length?`<cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols>`:"";
+  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>${cols}<sheetData>${sd}</sheetData><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+  const fills=`<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${["h","a","t"].map(k=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${FILL[k]}"/><bgColor indexed="64"/></patternFill></fill>`).join("")}</fills>`;
+  const fonts=`<fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF${rc}"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FF${rc}"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>`;
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="3"><numFmt numFmtId="164" formatCode="0.0"/><numFmt numFmtId="165" formatCode="0.00"/><numFmt numFmtId="166" formatCode="0.000"/></numFmts>${fonts}${fills}<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFB7D7C1"/></left><right style="thin"><color rgb="FFB7D7C1"/></right><top style="thin"><color rgb="FFB7D7C1"/></top><bottom style="thin"><color rgb="FFB7D7C1"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${X.length}">${X.map(([fi,fo,nf,bd])=>`<xf numFmtId="${nf}" fontId="${fo}" fillId="${fi}" borderId="${bd}" xfId="0"${fi?' applyFill="1"':""}${fo?' applyFont="1"':""}${nf?' applyNumberFormat="1"':""}${bd?' applyBorder="1"':""}${fi===2?' applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf>':"/>"}`).join("")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const sn=x(String(name).replace(/[\\\/?*\[\]:]/g," ").slice(0,31)||"Sheet1");
+  return zip([["[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+   ["_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+   ["xl/workbook.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${sn}" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
+   ["xl/_rels/workbook.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+   ["xl/worksheets/sheet1.xml",sheet],["xl/styles.xml",styles]])}
+ return {book:book,col:col}})();
+function repXlsx(def,D){const cs=def.cols,R=[],a=5,b=4+Math.max(D.rows.length,1);
+ R.push([{v:tx(def.title),s:"title"}],[t("rpPeriod"),{v:D.f===D.to?D.f:D.f+" → "+D.to,s:"bold"}],[]);
+ R.push(cs.map(c=>({v:tx(c.label),s:"h"})));
+ if(!D.rows.length)R.push([{v:t("rpNone"),s:"b"}]);
+ D.rows.forEach((r,i)=>{const s=i%2?"a":"b";R.push(cs.map(c=>{const v=r[c.key];return c.num&&v!==""&&v!=null&&isFinite(+v)?{v:+v,d:c.d||0,s:s}:{v:v==null?"":String(v),s:s}}))});
+ R.push(cs.map((c,i)=>i===0?{v:tx(def.totalLabel||"rpTot"),s:"t"}:c.sum?{v:+fmtN(D.tot[c.key],c.d),d:c.d||0,s:"t",f:`SUM(${XL.col(i)}${a}:${XL.col(i)}${b})`}:{v:"",s:"t"}));
+ const nm=(C.SHORT+" "+tx(def.title)+" "+(D.f===D.to?D.f:D.f+" to "+D.to)).replace(/[\\\/:*?"<>|]/g," ");
+ return {name:nm+".xlsx",blob:XL.book(tx(def.title),R,cs.map(c=>c.num?14:24),C.REPORT_COLOR)}}
+function sendXls(o){const f=typeof File==="function"?new File([o.blob],o.name,{type:o.blob.type}):null;
+ if(f&&navigator.canShare&&navigator.share&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:o.name}).catch(e=>{if(!e||e.name!=="AbortError")dlXls(o)});return Promise.resolve(dlXls(o))}
+function dlXls(o){const u=URL.createObjectURL(o.blob),a=document.createElement("a");a.href=u;a.download=o.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+function repScreenHTML(u){
+ if(!repOk(u))return `<div class="box"><p>${esc(t("noAccess"))}</p></div>`;
+ const def=REPORTS.length===1?REPORTS[0]:REPORTS.find(r=>r.id===rp.id);
+ if(!def)return `<div class="box rpList" id="rpList"><p class="hint">${esc(t("rpPick"))}</p>${REPORTS.map(r=>`<button type="button" class="sec" data-rp="${esc(r.id)}">📊 ${esc(tx(r.title))}</button>`).join("")}</div>`;
+ const D=rpData(def),[f,to]=[D.f,D.to];
+ return `${def.noDates?"":`<div class="box noPr" id="rpPick"><div class="rpBar">${[["today","rpToday"],["month","rpMonth"],["pick","rpDates"]].map(([k,l])=>`<button type="button" class="sec${rp.p===k?" on":""}" data-rpp="${k}">${esc(t(l))}</button>`).join("")}</div>
+ ${rp.p==="pick"?`<div class="rpDates"><div><label for="rpF">${esc(t("rpFrom"))}</label><input type="date" id="rpF" value="${esc(f)}"></div><div><label for="rpT">${esc(t("rpTo"))}</label><input type="date" id="rpT" value="${esc(to)}"></div></div><button type="button" id="rpGo">${esc(t("rpShow"))}</button>`:""}</div>`}
+ <div class="box" id="rpOut">${repTable(def,D)}</div>
+ <div class="rpAct noPr">${canXlsU(u)?`<button type="button" class="rpXls" id="rpXls">${esc(t("rpXls"))}</button>`:""}<button type="button" class="sec" id="rpPrint">${esc(t("rpPrint"))}</button></div>`}
+function canXlsU(u){return repOk(u)}
+function bindRep(u){const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};
+ document.querySelectorAll("[data-rp]").forEach(b=>b.onclick=()=>{rp.id=b.dataset.rp;render()});
+ document.querySelectorAll("[data-rpp]").forEach(b=>b.onclick=()=>{rp.p=b.dataset.rpp;if(rp.p==="pick"&&!rp.from){const r=rpRange();rp.from=r[0];rp.to=r[1]}render()});
+ on("rpGo",()=>{rp.from=$("rpF").value;rp.to=$("rpT").value;render()});
+ const cur=()=>REPORTS.length===1?REPORTS[0]:REPORTS.find(r=>r.id===rp.id);
+ on("rpXls",()=>{const d=cur();if(d)sendXls(repXlsx(d,rpData(d)))});
+ on("rpPrint",()=>window.print());
+}
+Object.assign(window.TMC,{addReport:addReport,REPORTS:REPORTS,XL:XL,repXlsx:repXlsx,rpData:rpData,sendXls:sendXls,repOk:repOk,rp:()=>rp});
+/* ==================== APP FEATURES START ====================
+   TMC STAFF (v1.0.0, 8 Dec 2026): the ONE master staff list for every TMC app (like Assets is for vehicles).
+   Kind "st" = one person {id,name,surname,signIn,job,camp,phone,status:active|leave|left,pic,by,at}. Users/PINs ("u") are separate.
+   Admin + Deputy Admins: 👥 Staff list, ➕ Add person, 🔄 Change status. Everyone else: 🪪 My details (their own card only;
+   the server sends them nothing else). Every Admin / Deputy change goes to the Sheet "Fix log". Read-only feed: ?action=staff. */
+Object.assign(T.en,{work:"Staff list",stadd:"Add person",ststat:"Change status",sfMine:"My details",
+ sfSearch:"Search name or job",sfNone:"Nobody found.",sfName:"Name",sfSur:"Surname",sfSign:"Sign-in name",sfSignH:"The name this person types in the apps",
+ sfJob:"Job",sfCamp:"Camp",sfPhone:"Phone",sfStatus:"Status",sfPhoto:"Photo",sfAct:"Active",sfLeave:"On leave",sfLeft:"Left",
+ sfEdit:"✏️ Change details",sfSave:"💾 Save",sfNeed:"Type the name.",sfSame:"This person is already in the list:",sfDid:"Did you mean %n?",sfYes:"Yes, %n",sfNo:"No, a new person",
+ sfSaved:"Saved.",sfNoCard:"Your details are not in the list yet. Ask the Admin to add you.",sfPick:"Tap a person to change the status.",sfNow:"Now:",sfMain:"🛡️ Main Admin: always Active.",
+ sfCount:"%a active · %b on leave · %c left",sfByStat:"Staff by status",sfByCamp:"Staff by camp",sfNoCamp:"No camp",sfPeople:"People",sfPhRm:"🗑️ Remove photo",sfCall:"📞 Call"});
+Object.assign(T.fr,{work:"Liste du personnel",stadd:"Ajouter une personne",ststat:"Changer le statut",sfMine:"Mes infos",
+ sfSearch:"Chercher un nom ou un poste",sfNone:"Personne trouvé.",sfName:"Prénom",sfSur:"Nom",sfSign:"Nom de connexion",sfSignH:"Le nom que cette personne tape dans les apps",
+ sfJob:"Poste",sfCamp:"Camp",sfPhone:"Téléphone",sfStatus:"Statut",sfPhoto:"Photo",sfAct:"Actif",sfLeave:"En congé",sfLeft:"Parti",
+ sfEdit:"✏️ Changer les infos",sfSave:"💾 Enregistrer",sfNeed:"Tapez le prénom.",sfSame:"Cette personne est déjà dans la liste :",sfDid:"Vouliez-vous dire %n ?",sfYes:"Oui, %n",sfNo:"Non, une nouvelle personne",
+ sfSaved:"Enregistré.",sfNoCard:"Vos infos ne sont pas encore dans la liste. Demandez à l'Admin de vous ajouter.",sfPick:"Touchez une personne pour changer le statut.",sfNow:"Maintenant :",sfMain:"🛡️ Admin principal : toujours actif.",
+ sfCount:"%a actifs · %b en congé · %c partis",sfByStat:"Personnel par statut",sfByCamp:"Personnel par camp",sfNoCamp:"Sans camp",sfPeople:"Personnes",sfPhRm:"🗑️ Retirer la photo",sfCall:"📞 Appeler"});
+Object.assign(T.ar,{work:"قائمة الموظفين",stadd:"إضافة شخص",ststat:"تغيير الحالة",sfMine:"بياناتي",
+ sfSearch:"ابحث عن اسم أو وظيفة",sfNone:"لم يوجد أحد.",sfName:"الاسم",sfSur:"اللقب",sfSign:"اسم الدخول",sfSignH:"الاسم الذي يكتبه هذا الشخص في التطبيقات",
+ sfJob:"الوظيفة",sfCamp:"المعسكر",sfPhone:"الهاتف",sfStatus:"الحالة",sfPhoto:"صورة",sfAct:"نشط",sfLeave:"في إجازة",sfLeft:"غادر",
+ sfEdit:"✏️ تغيير البيانات",sfSave:"💾 حفظ",sfNeed:"اكتب الاسم.",sfSame:"هذا الشخص موجود في القائمة:",sfDid:"هل تقصد %n؟",sfYes:"نعم، %n",sfNo:"لا، شخص جديد",
+ sfSaved:"تم الحفظ.",sfNoCard:"بياناتك ليست في القائمة بعد. اطلب من المسؤول إضافتك.",sfPick:"اضغط على شخص لتغيير الحالة.",sfNow:"الآن:",sfMain:"🛡️ المسؤول الرئيسي: نشط دائمًا.",
+ sfCount:"%a نشط · %b في إجازة · %c غادر",sfByStat:"الموظفون حسب الحالة",sfByCamp:"الموظفون حسب المعسكر",sfNoCamp:"بدون معسكر",sfPeople:"الأشخاص",sfPhRm:"🗑️ حذف الصورة",sfCall:"📞 اتصال"});
+Object.assign(T.af,{work:"Personeellys",stadd:"Voeg persoon by",ststat:"Verander status",sfMine:"My besonderhede",
+ sfSearch:"Soek naam of werk",sfNone:"Niemand gevind nie.",sfName:"Naam",sfSur:"Van",sfSign:"Aanmeldnaam",sfSignH:"Die naam wat hierdie persoon in die apps tik",
+ sfJob:"Werk",sfCamp:"Kamp",sfPhone:"Foon",sfStatus:"Status",sfPhoto:"Foto",sfAct:"Aktief",sfLeave:"Met verlof",sfLeft:"Weg",
+ sfEdit:"✏️ Verander besonderhede",sfSave:"💾 Stoor",sfNeed:"Tik die naam.",sfSame:"Hierdie persoon is reeds in die lys:",sfDid:"Bedoel jy %n?",sfYes:"Ja, %n",sfNo:"Nee, 'n nuwe persoon",
+ sfSaved:"Gestoor.",sfNoCard:"Jou besonderhede is nog nie in die lys nie. Vra die Admin om jou by te voeg.",sfPick:"Tik op 'n persoon om die status te verander.",sfNow:"Nou:",sfMain:"🛡️ Hoof-Admin: altyd aktief.",
+ sfCount:"%a aktief · %b met verlof · %c weg",sfByStat:"Personeel volgens status",sfByCamp:"Personeel volgens kamp",sfNoCamp:"Geen kamp",sfPeople:"Mense",sfPhRm:"🗑️ Verwyder foto",sfCall:"📞 Bel"});
+document.head.insertAdjacentHTML("beforeend",`<style id="sfCss">
+.sfCnt{font-size:15px;color:#475569;margin:4px 0 0}.sfQ{font-size:19px}
+.sfR{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;background:#fff;color:#0f172a;border:0;border-bottom:1px solid #e2e8f0;border-radius:0;margin:0;padding:8px 6px;text-align:start;font-size:19px;font-weight:700;box-shadow:none}
+.sfR .av{flex:none;width:48px;height:48px;border-radius:50%;background:#f3e8ff;color:var(--cd);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;overflow:hidden}
+.sfR .av img{width:100%;height:100%;object-fit:cover}.sfR .tx{flex:1;min-width:0}.sfR small{display:block;font-size:14px;font-weight:600;color:#475569;overflow-wrap:anywhere}
+.sfR .ch{font-size:26px;color:#94a3b8}.sfR.off{opacity:.62}
+.sfR .sfChip{margin-top:4px}.sfChip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.sfChip.active{background:#dcfce7;color:#166534}.sfChip.leave{background:#fef3c7;color:#92400e}.sfChip.left{background:#e5e7eb;color:#374151}
+.sfCard{text-align:center}.sfCard .big{width:132px;height:132px;border-radius:50%;margin:6px auto 10px;background:#f3e8ff;color:var(--cd);display:flex;align-items:center;justify-content:center;font-size:46px;font-weight:800;overflow:hidden;border:4px solid #fff;box-shadow:0 2px 10px #0002}
+.sfCard .big img{width:100%;height:100%;object-fit:cover}.sfCard h2{margin:4px 0 6px;font-size:24px}
+.sfF{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;text-align:start;margin-top:12px;font-size:18px}.sfF dt{color:#64748b;font-weight:600}.sfF dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.sfSt button{min-height:64px;font-size:20px;text-align:start;padding-inline-start:16px}.sfSt button.on{outline:4px solid var(--c);outline-offset:-4px}
+.sfPh{width:132px;height:132px;border-radius:50%;object-fit:cover;display:block;margin:8px auto;border:4px solid #fff;box-shadow:0 2px 10px #0002}
+.sfTel{display:flex;align-items:center;justify-content:center;min-height:58px;border-radius:10px;background:#e2e8f0;color:#0f172a;font-weight:600;text-decoration:none;margin:6px 0;font-size:18px}
+.sfCamp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.sfCamp button{margin:0}.sfCamp button.on{background:var(--c);color:#fff}
+</style>`);
+const ST_STAT=["active","leave","left"],ST_ICO={active:"🟢",leave:"🏖️",left:"⚪"},ST_LAB={active:"sfAct",leave:"sfLeave",left:"sfLeft"},CAMPS=["GZ","HQ"];
+const SV={v:"list",id:null,ph:null,phSet:0,f:null};
+function svReset(){SV.v="list";SV.id=null;SV.ph=null;SV.phSet=0;SV.f=null}
+function stEd(u){u=u||me();return !!u&&(!!u.admin||isDep(u))}
+const sfKey=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+const sfFull=p=>clean(String(p&&p.name||"")+" "+String(p&&p.surname||""));
+const sfStat=p=>ST_STAT.indexOf(p&&p.status)>=0?p.status:"active";
+const sfIsMain=p=>!!p&&(NK(p.signIn||"")===ADMIN_KEY||NK(sfFull(p))===ADMIN_KEY);
+function people(){return all("st").filter(p=>p&&p.id).sort((a,b)=>sfFull(a).localeCompare(sfFull(b)))}
+function person(id){return people().find(p=>p.id===id)||null}
+function myCard(u){u=u||me();if(!u)return null;const K=NK(u.name);return people().find(p=>(p.uid&&p.uid===u.id)||(p.signIn&&NK(p.signIn)===K)||NK(sfFull(p))===K)||null}
+function sfInit(p){const n=sfFull(p).split(" ").filter(Boolean);return esc(((n[0]||"?")[0]+(n.length>1?n[n.length-1][0]:"")).toUpperCase())}
+function sfAv(p,cls){return `<span class="${cls}">${p&&p.pic?`<img alt="" src="${esc(p.pic)}">`:sfInit(p)}</span>`}
+function sfChip(p){const s=sfStat(p);return `<span class="sfChip ${s}">${ST_ICO[s]} ${esc(t(ST_LAB[s]))}</span>`}
+function sfLev(a,b){let p=[];for(let j=0;j<=b.length;j++)p.push(j);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c.push(Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)));p=c}return p[b.length]}
+function sfNear(nm,sur,except){const k=sfKey(nm+sur),kf=sfKey(nm);let same=null,near=null;
+  people().forEach(p=>{if(p.id===except)return;const pk=sfKey(p.name+(p.surname||""));if(k===pk||(!sfKey(sur)&&kf===sfKey(p.name)&&!sfKey(p.surname))){same=same||p;return}
+    const d=sfLev(k,pk),ks=sfKey(sur),ps=sfKey(p.surname);if(!near&&((k.length>=5&&d<=(k.length>=10?3:2))||(kf.length>=4&&sfLev(kf,sfKey(p.name))<=2&&(ks||ps)&&sfLev(ks,ps)<=2)||(kf.length>=4&&!ks&&sfLev(kf,sfKey(p.name))<=1)))near=p});return {same:same,near:near}}
+function sfCount(){const c={active:0,leave:0,left:0};people().forEach(p=>c[sfStat(p)]++);return c}
+function sfRow(p,sub){return `<button type="button" class="sfR${sfStat(p)==="left"?" off":""}" data-pid="${esc(p.id)}">${sfAv(p,"av")}<span class="tx">${esc(sfFull(p))}<small>${esc([p.job,p.camp].filter(Boolean).join(" · ")||"—")}</small>${sfStat(p)!=="active"?sfChip(p):""}</span><span class="ch">›</span></button>`}
+function sfListHTML(hint){const c=sfCount(),A=people();
+  return `<div class="box"><input type="search" id="sfQ" class="sfQ" data-nodirty="1" data-nodraft="1" placeholder="🔍 ${esc(t("sfSearch"))}" autocomplete="off" spellcheck="true" autocorrect="on" autocapitalize="words">
+  <p class="sfCnt" id="sfCnt">${esc(t("sfCount").replace("%a",c.active).replace("%b",c.leave).replace("%c",c.left))}</p>${hint?`<p class="hint">${esc(hint)}</p>`:""}</div>
+  <div class="box" id="sfList">${A.map(p=>sfRow(p)).join("")}<p class="hint" id="sfNone" style="display:${A.length?"none":"block"}">${esc(t("sfNone"))}</p></div>`}
+function sfCardHTML(p,ed){if(!p)return `<div class="box"><p class="hint" id="sfNoCard" style="font-size:18px">🪪 ${esc(t("sfNoCard"))}</p></div>`;
+  const row=(l,v)=>`<dt>${esc(t(l))}</dt><dd>${v}</dd>`,tel=String(p.phone||"").replace(/[^0-9+]/g,"");
+  return `<div class="box sfCard" id="sfCard" data-pid="${esc(p.id)}">${sfAv(p,"big")}<h2>${esc(sfFull(p))}</h2>${sfChip(p)}
+  <dl class="sfF">${row("sfSign",`<bdi>${esc(p.signIn||"—")}</bdi>`)}${row("sfJob",esc(p.job||"—"))}${row("sfCamp",esc(p.camp||"—"))}${row("sfPhone",p.phone?`<bdi dir="ltr">${esc(p.phone)}</bdi>`:"—")}</dl></div>
+  ${ed?`<div class="box">${tel?`<a class="sfTel" id="sfTel" href="tel:${esc(tel)}">${esc(t("sfCall"))}</a>`:""}<button type="button" id="sfEdit">${esc(t("sfEdit"))}</button></div>`:""}`}
+function sfFormHTML(p){const f=p||{},nw=!p,ph=SV.phSet?SV.ph:(f.pic||null),inp=(id,k,lab,ex)=>`<label for="${id}">${esc(t(lab))}</label><input type="text" id="${id}" value="${esc(f[k]||"")}" autocomplete="off" spellcheck="true" autocorrect="on" autocapitalize="words"${ex||""}>`;
+  const camp=f.camp||"";
+  return `<div class="box" id="sfForm">${inp("sfN","name","sfName")}${inp("sfS","surname","sfSur")}
+  ${inp("sfG","signIn","sfSign")}<p class="hint">${esc(t("sfSignH"))}</p>
+  ${inp("sfJ","job","sfJob",' autocapitalize="sentences"')}
+  <label>${esc(t("sfCamp"))}</label><input type="hidden" id="sfC" value="${esc(camp)}"><div class="sfCamp" id="sfCampB">${["","GZ","HQ"].map(c=>`<button type="button" class="sec${camp===c?" on":""}" data-camp="${c}">${c||"—"}</button>`).join("")}</div>
+  <label for="sfP">${esc(t("sfPhone"))}</label><input type="tel" inputmode="tel" id="sfP" value="${esc(f.phone||"")}" autocomplete="off" spellcheck="false">
+  <label>${esc(t("sfPhoto"))}</label>${ph?`<img class="sfPh" id="sfPhI" alt="" src="${esc(ph)}"><button type="button" class="sec" id="sfPhRm">${esc(t("sfPhRm"))}</button>`:""}${photoHTML("sfPhB")}
+  <p class="err" id="sfErr"></p><button type="button" id="sfSave">${esc(t("sfSave"))}</button></div>`}
+function sfStatHTML(p){const s=sfStat(p);
+  return `<div class="box sfCard">${sfAv(p,"big")}<h2>${esc(sfFull(p))}</h2><p class="hint">${esc(t("sfNow"))} ${sfChip(p)}</p></div>
+  <div class="box sfSt" id="sfSt">${sfIsMain(p)?`<p class="hint" id="sfMainH">${esc(t("sfMain"))}</p>`:ST_STAT.map(x=>`<button type="button" class="${x===s?"on":"sec"}" data-st="${x}">${ST_ICO[x]} ${esc(t(ST_LAB[x]))}</button>`).join("")}</div>`}
+function tileLab(k,u){return t(k==="work"&&!stEd(u)?"sfMine":k)}
+function tileIco(k,u,ic){return k==="work"&&!stEd(u)?"🪪":ic}
+function workHTML(u){const ed=stEd(u);
+  if(!ed)return sfCardHTML(myCard(u),false);
+  if(SV.v==="card"){const p=person(SV.id);if(p)return sfCardHTML(p,true);SV.v="list"}
+  if(SV.v==="edit"){const p=person(SV.id);if(p)return sfFormHTML(p);SV.v="list"}
+  return sfListHTML("")}
+function staddHTML(u){if(!stEd(u))return `<div class="box"><p>${esc(t("noAccess"))}</p></div>`;return sfFormHTML(null)}
+function ststatHTML(u){if(!stEd(u))return `<div class="box"><p>${esc(t("noAccess"))}</p></div>`;
+  if(SV.v==="set"){const p=person(SV.id);if(p)return sfStatHTML(p);SV.v="list"}
+  return sfListHTML(t("sfPick"))}
+/* photo: small (max 320px) and kept inside the person's record, so it needs no extra Google permission */
+function sfSmall(src){return new Promise(ok=>{const im=new Image();im.onload=()=>{let m=320,q=0.6,out="";for(let i=0;i<6;i++){const k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);out=c.toDataURL("image/jpeg",q);if(out.length<=30000)break;m=Math.round(m*0.8);q=Math.max(0.35,q-0.08)}ok(out)};im.onerror=()=>ok("");im.src=src})}
+function sfRead(){const g=id=>{const e=$(id);return e?clean(e.value):""};return {name:g("sfN"),surname:g("sfS"),signIn:g("sfG"),job:g("sfJ"),camp:g("sfC"),phone:g("sfP")}}
+function sfSaveP(u,old){const f=sfRead(),e=$("sfErr"),bad=m=>{e.textContent=m;e.style.display="block"};
+  if(!stEd(u))return bad(t("noAccess"));if(!f.name)return bad(t("sfNeed"));
+  const pic=SV.phSet?(SV.ph||""):(old&&old.pic||"");
+  const doSave=()=>{const id=old?old.id:"p"+Date.now().toString(36);
+    const rec=Object.assign({},old||{},f,{id:id,signIn:f.signIn||sfFull(f),status:old?sfStat(old):"active",pic:pic,by:u.name,at:new Date().toISOString()});
+    if(sfIsMain(old)&&!sfIsMain(rec))rec.signIn=old.signIn;  /* main Admin card keeps his sign-in name */
+    if(put("st",id,rec)===false)return;SV.ph=null;SV.phSet=0;toast(t("sfSaved"));afterSave(true)};
+  const nr=sfNear(f.name,f.surname,old?old.id:null);
+  if(nr.same)return bad(t("sfSame")+" "+sfFull(nr.same));
+  if(!old&&nr.near){const p=nr.near,m=document.createElement("div");m.className="modal";m.id="sfDM";
+    m.innerHTML=`<div class="card"><h2>${esc(t("sfDid").replace("%n",sfFull(p)))}</h2><button type="button" id="sfDY" style="min-height:64px">${esc(t("sfYes").replace("%n",sfFull(p)))}</button><button type="button" class="sec" id="sfDN" style="min-height:64px">${esc(t("sfNo"))}</button></div>`;
+    document.body.appendChild(m);$("sfDY").onclick=()=>{m.remove();formDirty=0;NAV.sticky=0;formDraftClear("stadd");tab="work";SV.v="card";SV.id=p.id;SV.ph=null;SV.phSet=0;render();try{scrollTo(0,0)}catch(x){}};$("sfDN").onclick=()=>{m.remove();doSave()};return}
+  doSave()}
+function bindForm(u,old){const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
+  document.querySelectorAll("#sfCampB [data-camp]").forEach(b=>b.onclick=()=>{$("sfC").value=b.dataset.camp;formDirty=1;document.querySelectorAll("#sfCampB [data-camp]").forEach(x=>x.className=x===b?"on":"sec")});
+  bindPhoto("sfPhB",d=>sfSmall(d).then(s=>{if(!s)return;SV.ph=s;SV.phSet=1;formDirty=1;NAV.sticky=1;const keep=sfRead();render();const V={sfN:"name",sfS:"surname",sfG:"signIn",sfJ:"job",sfC:"camp",sfP:"phone"};Object.keys(V).forEach(k=>{const el=$(k);if(el)el.value=keep[V[k]]});const cb=document.querySelectorAll("#sfCampB [data-camp]");cb.forEach(x=>x.className=x.dataset.camp===keep.camp?"on":"sec");formDirty=1}));
+  on("sfPhRm",()=>{const keep=sfRead();SV.ph="";SV.phSet=1;render();const V={sfN:"name",sfS:"surname",sfG:"signIn",sfJ:"job",sfC:"camp",sfP:"phone"};Object.keys(V).forEach(k=>{const el=$(k);if(el)el.value=keep[V[k]]});formDirty=1});
+  on("sfSave",()=>sfSaveP(u,old))}
+function bindList(){const q=$("sfQ");if(!q)return;
+  q.oninput=()=>{const v=sfKey(q.value);let n=0;document.querySelectorAll("#sfList .sfR").forEach(r=>{const s=!v||sfKey(r.textContent).indexOf(v)>=0;r.style.display=s?"":"none";if(s)n++});const z=$("sfNone");if(z)z.style.display=n?"none":"block"}}
+function bindWork(u){const ed=stEd(u);if(!ed)return;
+  if(tab==="work"&&SV.v==="edit"){bindForm(u,person(SV.id));return}
+  if(tab==="work"&&SV.v==="card"){const b=$("sfEdit");if(b)b.onclick=()=>{SV.v="edit";SV.ph=null;SV.phSet=0;render();try{scrollTo(0,0)}catch(e){}};return}
+  if(tab==="stadd"){bindForm(u,null);return}
+  if(tab==="ststat"&&SV.v==="set"){document.querySelectorAll("#sfSt [data-st]").forEach(b=>b.onclick=()=>{const p=person(SV.id);if(!p||sfIsMain(p))return;
+    if(sfStat(p)===b.dataset.st){afterSave(true);return}
+    if(put("st",p.id,Object.assign({},p,{status:b.dataset.st,by:u.name,at:new Date().toISOString()}))===false)return;toast(t("sfSaved"));afterSave(true)});return}
+  bindList();
+  document.querySelectorAll("#sfList .sfR[data-pid]").forEach(b=>b.onclick=()=>{SV.id=b.dataset.pid;SV.v=tab==="ststat"?"set":"card";render();try{scrollTo(0,0)}catch(e){}})}
+/* REPORTS (Admin + Deputy): how many people by status and by camp. No dates needed. */
+addReport({id:"bystat",title:"sfByStat",noDates:1,cols:[{key:"k",label:"sfStatus"},{key:"n",label:"sfPeople",num:true,sum:true}],
+ rows:()=>{const c=sfCount();return ST_STAT.map(s=>({k:ST_ICO[s]+" "+t(ST_LAB[s]),n:c[s]}))}});
+addReport({id:"bycamp",title:"sfByCamp",noDates:1,cols:[{key:"k",label:"sfCamp"},{key:"n",label:"sfPeople",num:true,sum:true}],
+ rows:()=>{const g={};people().forEach(p=>{const k=p.camp||"";g[k]=(g[k]||0)+1});return Object.keys(g).sort((a,b)=>(a===""?1:0)-(b===""?1:0)||a.localeCompare(b)).map(k=>({k:k||t("sfNoCamp"),n:g[k]}))}});
+/* ==================== APP FEATURES END ==================== */
+function canHTML(u){
+  if(isDep(u))return `<div class="box depBox" id="canBox"><p><b>🎖️ ${esc(t("depT"))}</b></p><p class="hint">${esc(t("depH"))}</p></div>`;
+  if(u.admin)return `<div class="box"><p><b>${esc(t("canAll"))}</b></p></div>`;
+  return `<div class="box" id="canBox"><p class="hint">${esc(t("canH"))}</p>${(C.PERMS||[]).map(p=>`<div class="canR ${can(p.id,u)?"yes":"no"}" data-cp="${esc(p.id)}"><span class="ci">${can(p.id,u)?"✅":"⬜"}</span><span>${esc(p.icon)} ${esc(permLab(p))}</span></div>`).join("")}<p class="hint">${esc(t("canAdm"))}</p></div>`;
+}
+function permTicks(u){
+  if(u.admin||u.status!=="active"&&u.status!=="pending")return "";
+  const lk=k=>`<div class="permT lock"><span>${esc(t(k))}<small> · ⭐ ${esc(t("admOnly"))}</small></span><span style="flex:none;font-size:24px">🔒</span></div>`;
+  return `<div class="permBox" data-pu="${esc(u.id)}"><div class="hint">${esc(t("canEd"))} ${esc(u.name)}:</div>${(C.PERMS||[]).map(p=>`<label class="permT${permsOf(u).indexOf(p.id)>=0?" on":""}"><span>${esc(p.icon)} ${esc(permLab(p))}</span><input type="checkbox" data-pu="${esc(u.id)}" data-pp="${esc(p.id)}"${permsOf(u).indexOf(p.id)>=0?" checked":""}></label>`).join("")}${lk("lkFix")}${lk("lkApp")}</div>`;
+}
+let openU=null; // Admin users list: which person is open (list form like Purchases)
+function usersHTML(me_){
+  const U=users(),lab={pending:t("pend"),active:t("act"),rejected:t("rej"),blocked:t("blk")};
+  const sum=u=>u.admin?(isMain(u)?"🛡️ ":"")+"⭐ "+t("admin"):isDep(u)?"🎖️ "+t("depT"):((C.PERMS||[]).filter(p=>can(p.id,u)).map(p=>p.icon+" "+permLab(p)).join(" · ")||"—");
+  const ico={pending:"⏳",active:"🟢",rejected:"⛔",blocked:"🚫"};
+  const row=u=>{const o=openU===u.id||u.status==="pending";return `<div class="urow ulr" data-uid="${esc(u.id)}" style="display:block;padding:0;border:0"><button type="button" class="uli" data-open="${esc(u.id)}"><span class="ui">${ico[u.status]||"👤"}</span><span class="ut"><span class="n">${esc(u.name)}</span> <span class="st ${esc(u.status)}">${esc(lab[u.status]||u.status)}</span><small>${esc(sum(u))}</small></span><span class="ch">${o?"⌄":"›"}</span></button>${o?`<div class="uopen">${isMain(u)?`<span class="mainP" id="mainP">${esc(t("mainP"))}</span>`:""}<div class="acts">
+   ${u.status==="pending"?`${isDep(me_)&&NK(u.name)===ADMIN_KEY?"":`<button type="button" class="sm" data-ua="approve" data-id="${esc(u.id)}">${esc(t("approve"))}</button>`}${isMain(u)?"":`<button type="button" class="sm red" data-ud="reject" data-id="${esc(u.id)}">${esc(t("reject"))}</button>`}`:""}
+   ${me_.admin&&u.status==="active"&&u.id!==me_.id&&!isMain(u)?`<button type="button" class="sm red" data-ud="block" data-id="${esc(u.id)}">${esc(t("block"))}</button>`:""}
+   ${me_.admin&&(u.status==="blocked"||u.status==="rejected")&&!isMain(u)?`<button type="button" class="sm red" data-ud="${u.status==="blocked"?"block":"reject"}" data-id="${esc(u.id)}">${esc(t("dscOld"))}</button>`:""}
+   ${me_.admin&&u.status==="active"&&(u.pinH||u.hasPin)&&u.id!==me_.id?`<button type="button" class="sm sec" data-ua="reset" data-id="${esc(u.id)}">${esc(t("resetPin"))}</button>`:""}</div>${depCtl(u,me_)}${me_.admin?permTicks(u):""}</div>`:""}</div>`};
+  const pend=U.filter(u=>u.status==="pending"),rest=U.filter(u=>u.status!=="pending").sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  return `<div class="box">${pend.length?pend.map(row).join(""):`<p class="hint">${esc(t("noPend"))}</p>`}</div><div class="box">${rest.map(row).join("")}</div>`;
+}
+/* VER 7 (Johan 31 Oct 2026): Block / Reject = DISCARD. The user record is taken off the phone and the Sheet (server checks Admin token,
+   never the signed-in Admin, never the last Admin) and its old PIN/token stop working. The person may send a fresh request later (→ Pending). */
+function discardWhy(u){if(isMain(u))return "dscMain";const m=me();if(!m||!(m.admin||(isDep(m)&&u.status==="pending"&&!u.admin)))return m&&isDep(m)?"depNo":"dscTok";if(u.id===m.id)return "dscSelf";
+  if(u.admin&&!users().some(x=>x.id!==u.id&&x.admin&&x.status==="active"))return "dscLast";if(m.admin?!canFix():!(sTok()||!sCode()))return "dscTok";return ""}
+/* Main Admin = an APPROVED Admin whose name is jakirsten or any ADMIN_ALIASES name: never removed, blocked, demoted or renamed away
+   (Reset PIN still allowed). A pending request using an alias is NOT protected, so it can still be rejected. */
+function isMain(u){return !!u&&!!u.admin&&u.status==="active"&&NK(u.name)===ADMIN_KEY}
+function mainKept(d){return !!d&&!!d.admin&&d.status==="active"&&NK(d.name)===ADMIN_KEY}
+function discardUser(id){const u=users().find(x=>x.id===id);if(!u)return false;const w=discardWhy(u);if(w){toast(t(w));return false}
+  const k="u:"+id;R[k]={kind:"u",id:String(id),u:Math.max(Date.now(),R[k]?R[k].u+1:0),del:1,data:{discarded:1,at:new Date().toISOString()}};dirty[k]=1;saveR();syncSoon();
+  if(openU===id)openU=null;toast(t("dscDone").replace("%n",u.name));render();return true}
+window.TMC.discardUser=discardUser;window.TMC.discardWhy=discardWhy;window.TMC.isMain=isMain;
+function discardModal(id,why,again){const u=users().find(x=>x.id===id);if(!u)return;const w=discardWhy(u);
+  if(w==="dscTok"&&!again&&me()&&canApproveUsers(me())&&!sTok()){relogNo=0;return Promise.resolve(syncNow()).then(()=>discardModal(id,why,1),()=>discardModal(id,why,1))}  // Admin token missing: fetch one first
+  if(w)return toast(t(w));
+  const m=document.createElement("div");m.className="modal";m.id="dscM";
+  m.innerHTML=`<div class="card dsc"><h2>${esc(t(why==="reject"?"dscRT":"dscBT").replace("%n",u.name))}</h2><p class="hint" style="font-size:18px">${esc(t("dscH").replace("%n",u.name))}</p><button type="button" class="red" id="dscY">${esc(t("dscY"))}</button><button type="button" class="sec" id="dscN">${esc(t("dscN"))}</button></div>`;
+  document.body.appendChild(m);const x=()=>m.remove();$("dscN").onclick=x;m.onclick=e=>{if(e.target===m)x()};$("dscY").onclick=()=>{x();discardUser(id)}}
+function bindUsers(){
+  document.querySelectorAll("[data-ud]").forEach(b=>b.onclick=()=>discardModal(b.dataset.id,b.dataset.ud));
+  document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{openU=openU===b.dataset.open?null:b.dataset.open;render()});
+  document.querySelectorAll("[data-ua]").forEach(b=>b.onclick=()=>{
+    const u=Object.assign({},users().find(x=>x.id===b.dataset.id));if(!u.id)return;const a=b.dataset.ua;const mm=me();if(!mm||!(mm.admin||(isDep(mm)&&a==="approve"&&u.status==="pending"&&!u.admin&&NK(u.name)!==ADMIN_KEY)))return toast(t("depNo"));/* VER 16 */
+    if(a==="approve"||a==="unblock")u.status="active";if(a==="reject")u.status="rejected";if(a==="block")u.status="blocked";
+    if(a==="reset"){delete u.pinH;delete u.salt;delete u.hasPin;u.pinReset=Date.now()}
+    if(a==="approve"&&!Array.isArray(u.perms))u.perms=(C.PERM_DEFAULT||[]).slice();
+    put("u",u.id,u);render()});
+  document.querySelectorAll("input[data-pp]").forEach(b=>b.onchange=()=>{
+    const u=Object.assign({},users().find(x=>x.id===b.dataset.pu));if(!u.id||u.admin||!me()||!me().admin)return;
+    const s=new Set(permsOf(u));if(b.checked)s.add(b.dataset.pp);else s.delete(b.dataset.pp);
+    u.perms=(C.PERMS||[]).map(p=>p.id).filter(id=>s.has(id));put("u",u.id,u);render()});
+  document.querySelectorAll("button[data-dep]").forEach(b=>b.onclick=()=>{const on=b.dataset.on==="1";if(!on){depAsk(()=>{setDeputy(b.dataset.dep,false);render()});return}setDeputy(b.dataset.dep,true);render()});  /* VER 16: Fuel — Are you sure? before removing Deputy */
+}
+function settingsHTML(u){
+  return `<div class="box">${langBtns()}</div>
+  <div class="box"><button type="button" class="sec" id="hCan" data-tab="can">✅ ${esc(t("can"))}</button><button type="button" id="sSyncB" data-tab="sync">🔄 ${esc(t("sync"))}</button></div>
+  <div class="box"><p class="verL"><b>ℹ️ ${esc(t("ver"))} ${esc(appLabel())}</b></p><button type="button" class="sec" id="uChk">${esc(t("updChk"))}</button><p class="hint" id="uMsg"></p></div>`;  /* Install lives on the login page and the 📲 Share app tab only (no duplicate) */
+}
+function syncHTML(u){
+  const lo=+(L.get("lastOk")||0);
+  return `<div class="box"><p class="hint" id="sLine"></p><p class="hint">${esc(t("last"))}: ${lo?esc(new Date(lo).toLocaleDateString(dLoc(),{day:"numeric",month:"short",year:"numeric"})+" "+hm(new Date(lo))):"—"}</p><button type="button" id="hSync">${esc(t("syncNow"))}</button>
+  ${u.admin?`<label class="hint">${esc(t("syncUrl"))}</label><div class="pw"><input id="sUrl" class="msk" type="text" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" name="${C.APP_ID}-su" value="${esc(sUrl())}"><button type="button" class="eye" data-eye="sUrl">👁</button></div>
+  <label class="hint">${esc(t("syncCode"))}</label><div class="pw"><input id="sCode" class="msk" type="text" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" name="${C.APP_ID}-sc" value="${esc(sCode())}"><button type="button" class="eye" data-eye="sCode">👁</button></div>
+  <button type="button" class="sec" id="sSave">${esc(t("save"))}</button>`:""}${u.admin?`<button type="button" class="sec" id="sWipe">${esc(t("wipe"))}</button>`:""}</div>`;
+}
+function shareHTML(u){
+  const url=C.SHARE_URL||new URL("./",location.href).href;
+  return `<div class="box shareBox">${C.SHARE_URL?`<img class="qr" src="icons/qr.png" alt="QR">`:""}<p class="hint">${esc(t("shareH"))}</p><p style="word-break:break-all"><b>${esc(url)}</b></p>
+  <button type="button" id="shW">${esc(t("shareWa"))}</button><button type="button" class="sec" id="shC">${esc(t("copy"))}</button>${insHTML()}</div>`;
+}
+function bindShare(){
+  const url=C.SHARE_URL||new URL("./",location.href).href;
+  const w=$("shW");if(w)w.onclick=()=>{window.open("https://wa.me/?text="+encodeURIComponent(C.NAME+" "+url),"_blank")};
+  const c=$("shC");if(c)c.onclick=()=>{try{navigator.clipboard.writeText(url).then(()=>{c.textContent=t("copied")})}catch(e){}};
+}
+function bindMain(u){
+  {const hl=$("hLang");if(hl)hl.onchange=()=>{lang=hl.value;L.set("lang",lang);render()}}
+  bindCommon();
+  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{if(b.dataset.tab!==tab||b.closest(".tiles"))svReset();tab=b.dataset.tab;render()});
+  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+  on("hSync",()=>syncNow());
+  document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{lang=b.dataset.lang;L.set("lang",lang);render()});
+  if(tab==="share")bindShare();
+  on("sSave",()=>{relogNo=0;L.set("syurl",$("sUrl").value.trim());L.set("sycode",$("sCode").value.trim());L.del("since");syncNow().then(render)});
+  on("uChk",()=>checkUpdate(true));
+  on("hOut",logout);on("sWipe",wipe);
+  if(tab==="work"||tab==="stadd"||tab==="ststat")bindWork(u);if(tab==="reports")bindRep(u);if(tab==="users")bindUsers();
+  draftBind(u);
+}
+async function logout(){
+  const u=me();if(!u)return;
+  if(pending()&&sUrl()&&navigator.onLine)await syncNow();
+  const n=pending();
+  if(!confirm(n?t("logoutPend").replace("%n",n):t("logoutQ").replace("%n",u.name)))return;
+  signOut();tab="home";render();
+}
+async function wipe(){
+  if(pending()&&sUrl()&&navigator.onLine)await syncNow();
+  const n=pending();if(!confirm(n?t("wipePend").replace("%n",n):t("wipeQ")))return;
+  await wipeThisApp();location.reload();
+}
+// Deletes ONLY this app's keys, caches and service worker. Other TMC apps are untouched.
+async function wipeThisApp(){
+  try{if(phDbP){(await phDbP).close();phDbP=null}await new Promise(r=>{const q=indexedDB.deleteDatabase(P+"photos");q.onsuccess=q.onerror=q.onblocked=()=>r()})}catch(e){}  // VER 9: only THIS app's photo queue
+  Object.keys(localStorage).filter(k=>k.indexOf(P)===0).forEach(k=>localStorage.removeItem(k));
+  try{const ks=await caches.keys();await Promise.all(ks.filter(k=>k.indexOf(CACHE_PREFIX)===0).map(k=>caches.delete(k)))}catch(e){}
+  try{const rg=await navigator.serviceWorker.getRegistration("./");if(rg&&new URL(rg.scope).href===new URL("./",location.href).href)await rg.unregister()}catch(e){}
+}
+window.TMC.wipeThisApp=wipeThisApp;
+
+/* ---------------- Drafts ---------------- */
+const dKey=(u,k)=>"draft_"+NK(u.name)+"_"+k;
+function draftBind(u){document.querySelectorAll("[data-draft]").forEach(el=>{const k=dKey(u,el.dataset.draft),v=L.get(k);if(v&&!el.value){el.value=v;const n=$("drNote");if(n)n.style.display="block"}
+  el.addEventListener("input",()=>{if(el.value)L.set(k,el.value);else L.del(k)})})}
+function draftClear(k){const u=me();if(u)L.del(dKey(u,k))}
+window.TMC.draftClear=draftClear;
+/* VER 16 FORM DRAFTS (TB-17): a half-done form is kept per user and reopens where it was left.
+   Confirming a reading does not close or clear it. A successful Save (afterSave(true)) closes it and clears the draft.
+   Storage key = APP_ID + "form_" + name-key + "_" + formId (L already prefixes APP_ID_). Never mix apps on one phone. */
+let formOpen=null;
+function formDraftKey(formId,u){u=u||me();return u?"form_"+NK(u.name)+"_"+formId:null}
+function formDraftGet(formId,u){const k=formDraftKey(formId,u);return k?L.j(k,null):null}
+function formDraftSet(formId,data,u){const k=formDraftKey(formId,u);if(!k)return false;if(data&&typeof data==="object")L.sj(k,data);else L.del(k);return true}
+function formDraftClear(formId,u){const k=formDraftKey(formId,u);if(k)L.del(k)}
+function formDraftCollect(formId,root){const d=Object.assign({},formDraftGet(formId)||{});(root||document).querySelectorAll("[data-f]").forEach(el=>{if(el.type==="checkbox")d[el.dataset.f]=!!el.checked;else d[el.dataset.f]=el.value});return d}
+function formDraftBind(formId,root){root=root||document.querySelector("[data-form='"+formId+"']")||document;const d=formDraftGet(formId);
+  if(d)root.querySelectorAll("[data-f]").forEach(el=>{if(!(el.dataset.f in d))return;if(el.type==="checkbox")el.checked=!!d[el.dataset.f];else if(!el.value)el.value=d[el.dataset.f]==null?"":String(d[el.dataset.f])});
+  const save=()=>formDraftSet(formId,formDraftCollect(formId,root));root.querySelectorAll("[data-f]").forEach(el=>{el.addEventListener("input",save);el.addEventListener("change",save)});return d}
+function confirmReading(formId,field){const root=document.querySelector("[data-form='"+formId+"']");const d=formDraftCollect(formId,root||document);if(field&&root){const el=root.querySelector("[data-f='"+field+"']");if(el)d[field]=el.type==="checkbox"?!!el.checked:el.value}d.confirmed=1;formDraftSet(formId,d);return d}  /* stays open; draft kept */
+Object.assign(T.en,{fdOpen:"New demo entry",fdT:"Demo entry",fdRead:"Reading",fdConfirm:"✅ Confirm reading",fdConfirmed:"Reading confirmed. Finish the rest and tap Save.",fdKept:"Your half-done entry was kept.",fdNote:"Note"});
+Object.assign(T.fr,{fdOpen:"Nouvelle saisie (démo)",fdT:"Saisie (démo)",fdRead:"Relevé",fdConfirm:"✅ Confirmer le relevé",fdConfirmed:"Relevé confirmé. Terminez et touchez Enregistrer.",fdKept:"Votre saisie inachevée a été gardée.",fdNote:"Note"});
+Object.assign(T.ar,{fdOpen:"إدخال تجريبي جديد",fdT:"إدخال تجريبي",fdRead:"قراءة",fdConfirm:"✅ تأكيد القراءة",fdConfirmed:"تم تأكيد القراءة. أكمل الباقي ثم احفظ.",fdKept:"تم الاحتفاظ بإدخالك غير المكتمل.",fdNote:"ملاحظة"});
+Object.assign(T.af,{fdOpen:"Nuwe demo-inskrywing",fdT:"Demo-inskrywing",fdRead:"Lesing",fdConfirm:"✅ Bevestig lesing",fdConfirmed:"Lesing bevestig. Maak die res klaar en tik Stoor.",fdKept:"Jou half-klaar inskrywing is gehou.",fdNote:"Nota"});
+Object.assign(window.TMC,{formDraftKey:formDraftKey,formDraftGet:formDraftGet,formDraftSet:formDraftSet,formDraftClear:formDraftClear,formDraftCollect:formDraftCollect,formDraftBind:formDraftBind,confirmReading:confirmReading,formOpen:()=>formOpen});
+
+/* ---------------- Sync status + unsynced warning ---------------- */
+let pendSince=0;
+function appLabel(){const v=C.VERSION||C.VER,s=String(v==null?"":v).trim();return s?(s.charAt(0)==="v"?s:"v"+s):""}
+function paintNc(){const w=$("ncW");if(!w)return;const off=!sUrl(),show=off||netBad;w.style.display=show?"block":"none";if(!show)return;
+  w.innerHTML=`<b>${esc(t("ncT"))}</b> <span>${esc(off?t("ncOff"):t("ncH"))}</span>${off?"":`<button type="button" id="ncB">${esc(t("retry"))}</button>`}`;
+  const b=$("ncB");if(b)b.onclick=()=>{if(syncOn())syncNow();else api({action:"status",name:"x"}).catch(()=>{})}}
+function paintSync(){paintNc();
+  /* TOP BAND STANDARD (4 Dec 2026): light is green (connected, synced, nothing stuck) or red (anything else), never grey or orange; time is 24-hour HH:MM, no date */
+  const lo=+(L.get("lastOk")||0),stuck=(sUrl()?pending():0)>0&&(!navigator.onLine||sState==="err"||(pendSince>0&&Date.now()-pendSince>6000));
+  const d=$("sDot");if(d)d.className="dot "+(syncOn()&&navigator.onLine&&sState!=="err"&&(sState==="ok"||lo>0)&&!stuck?"ok":"err");
+  const tm=$("sTime");if(tm)tm.textContent=hm(lo?new Date(lo):new Date());
+  const s=$("sLine");if(s)s.textContent=!syncOn()?t("syncOff"):!navigator.onLine?t("offline"):sState==="err"?t("syncErr"):t("synced");
+  const w=$("pendW");if(!w)return;const n=sUrl()?pending():0;
+  if(!n){pendSince=0;w.style.display="none";return}if(!pendSince)pendSince=Date.now();
+  const show=!navigator.onLine||sState==="err"||Date.now()-pendSince>6000;w.style.display=show?"block":"none";if(!show)return;
+  w.innerHTML=`${esc(t("pwT").replace("%n",n))}${navigator.onLine?"":`<small>${esc(t("pwOff"))}</small>`}<small>${esc(t("pwDel"))}</small><button type="button" id="pwB">${esc(t("syncNow"))}</button>`;
+  $("pwB").onclick=()=>syncNow();
+}
+setInterval(paintSync,2000);addEventListener("online",paintSync);addEventListener("offline",paintSync);
+/* VER 6: small plain message at the bottom (no OK button) */
+function toast(m){let w=$("tmcToast");if(!w){w=document.createElement("div");w.id="tmcToast";w.setAttribute("role","status");w.style.cssText="background:#7c2d12;color:#fff;padding:14px 16px;border-radius:12px;font-size:17px;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.3);text-align:center";document.body.appendChild(w)}w.textContent=m;w.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>{w.style.display="none"},7000)}
+window.TMC.toast=toast;
+if(navigator.webdriver)window.TMC.popupTest={share:()=>shareModal(),nav:()=>navAsk(()=>{}),dsc:(id,w)=>discardModal(id,w||"reject"),upd:on=>updScreen(on),
+  toast:m=>toast(m),
+  bar:(cls,html)=>{let w=$(cls==="bkBar"?"bkBar":"drNoteBar");if(w)w.remove();w=document.createElement("div");w.id=cls==="bkBar"?"bkBar":"drNoteBar";w.className=cls;w.innerHTML=html;document.body.appendChild(w);return w},
+  fix:(k,i,f)=>{const b=document.createElement("button");b.className="fixB";b.dataset.k=k;b.dataset.i=i;b.dataset.f=f;b.hidden=true;document.body.appendChild(b);bindFix();b.click();b.remove()}};
+
+function onData(){const u=me();if(flow&&flow.s==="wait"&&!u){/* stay */}if(!u&&L.get("uid")){signOut();render();return}
+  const a=document.activeElement;if(u&&!formDirty&&!(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")))render()}
+
+/* ---------------- Auto-update (service worker) ----------------
+   VER 11: on open and on coming back to the foreground the app checks for a new version. If one is found it
+   locks saves (put() refuses), shows a full-screen "Updating… please wait", activates the new worker and reloads.
+   Offline / check fails: nothing happens, the app works normally, it tries again next open. Saved records live in
+   localStorage / IndexedDB (APP_ID_ keys), so a reload never loses unsynced work. */
+let reg=null,updReady=false,updLock=false,updT0=0;
+function paintUpd(){const w=$("updW");if(!w)return;w.style.display=updReady?"block":"none";if(updReady){w.innerHTML=`${esc(t("updT"))}<button type="button" id="updB">${esc(t("updB"))}</button>`;$("updB").onclick=applyUpdate}}
+function updScreen(on){let o=$("updGo");if(!on){if(o)o.remove();return}if(!o){o=document.createElement("div");o.id="updGo";o.setAttribute("role","alert");document.body.appendChild(o)}
+  o.innerHTML=`<img src="icons/icon-192.png" alt=""><i></i><b>${esc(t("updGo"))}</b><span>${esc(t("updGo2"))}</span>`}
+function updOn(){if(updLock)return;updLock=true;updT0=Date.now();try{const a=document.activeElement;if(a&&a.blur)a.blur()}catch(e){}updScreen(1);
+  setTimeout(()=>{if(updLock&&!(reg&&reg.waiting)&&Date.now()-updT0>=45000)updOff()},45000)}   // download stuck: let staff work, retry next open
+function updOff(){updLock=false;updScreen(0)}
+function applyUpdate(){updOn();if(reg&&reg.waiting)reg.waiting.postMessage("skip");else location.reload();setTimeout(()=>location.reload(),8000)}
+function checkUpdate(manual){if(!reg)return;reg.update().then(()=>{if(manual){const m=$("uMsg");if(m)m.textContent=reg.waiting||reg.installing?t("updT"):t("updNone")}}).catch(()=>{})}
+window.TMC.checkUpdate=checkUpdate;window.TMC.updLock=()=>updLock;
+if("serviceWorker" in navigator&&location.protocol!=="file:"){
+  let reloading=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloading)return;reloading=true;location.reload()});
+  const hook=r=>{if(!r||reg)return;reg=r;   // ready answers at once when installed; register() can wait for the network
+    const watch=w=>{if(!w||!navigator.serviceWorker.controller)return;updOn();w.addEventListener("statechange",()=>{if(w.state==="installed"){updReady=true;paintUpd();applyUpdate()}else if(w.state==="redundant"&&!r.waiting)updOff()})};
+    if(r.waiting&&navigator.serviceWorker.controller){updReady=true;applyUpdate()}
+    else{watch(r.installing);checkUpdate()}
+    r.addEventListener("updatefound",()=>watch(r.installing));
+    setInterval(()=>checkUpdate(),30*60000)};
+  if(navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>{if(new URL(r.scope).href===new URL("./",location.href).href)hook(r)}).catch(()=>{});
+  navigator.serviceWorker.register("sw.js",{scope:"./"}).then(hook).catch(e=>console.warn("sw",e));
+}
+
+/* ---------------- Install button + iPhone hint ---------------- */
+let bip=null;
+const typing=()=>{const a=document.activeElement;return !!(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&a.value)};
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();bip=e;if(!typing())render()});
+addEventListener("appinstalled",()=>{bip=null;render()});
+const standalone=()=>(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+const isIos=()=>/iphone|ipad|ipod/i.test(navigator.userAgent);
+function insHTML(){if(standalone())return "";if(bip)return `<button type="button" class="insB">${esc(t("insBtn"))}</button>`;if(isIos())return `<div class="insH">${esc(t("insIos"))}</div>`;return ""}
+function bindIns(){document.querySelectorAll(".insB").forEach(b=>b.onclick=async()=>{if(!bip)return;bip.prompt();try{await bip.userChoice}catch(e){}bip=null;render()})}
+
+/* ---------------- Share app + QR ---------------- */
+/* VER 10 BACK: a big "← Back" bar at the TOP of every screen except Home (staff-friendly).
+   Order: 1) one level up inside the screen (report → report list, app hooks), 2) the screen's own top Back
+   button if it has one (kept, made big), 3) the previous screen, 4) Home. A half-filled form asks
+   "Leave without saving?" Yes / No first. Bottom tabs are unchanged. Apps extend window.TMC.nav. */
+Object.assign(T.en,{navBack:"← Back",navLeave:"Leave without saving?",navYes:"Yes",navNo:"No"});
+Object.assign(T.fr,{navBack:"← Retour",navLeave:"Quitter sans enregistrer ?",navYes:"Oui",navNo:"Non"});
+if(T.ar)Object.assign(T.ar,{navBack:"← رجوع",navLeave:"خروج بدون حفظ؟",navYes:"نعم",navNo:"لا"});
+if(T.af)Object.assign(T.af,{navBack:"← Terug",navLeave:"Gaan weg sonder om te stoor?",navYes:"Ja",navNo:"Nee"});
+Object.assign(T.en,{shareWa:"💬 Send on WhatsApp"});Object.assign(T.fr,{shareWa:"💬 Envoyer sur WhatsApp"});Object.assign(T.ar,{shareWa:"💬 إرسال عبر واتساب"});Object.assign(T.af,{shareWa:"💬 Stuur op WhatsApp"});
+const NAV={st:[],last:"",up:0,skip:0,pass:0,sticky:0,saved:0,keys:[],sets:[],ups:[],sel:[],dirty:[],clear:[]};
+NAV.ups.push(()=>{if(tab==="reports"&&typeof rp!=="undefined"&&rp.id&&REPORTS.length>1){rp.id=null;return true}return false});
+function navKey(){let o={t:tab};NAV.keys.forEach(f=>{o=f(o)||o});return JSON.stringify(o)}
+function navTyped(){return [...document.querySelectorAll("#view input,#view textarea")].some(el=>{const ty=(el.type||"").toLowerCase();if(el.disabled||el.readOnly||/^(button|submit|reset|hidden|checkbox|radio|range|color)$/.test(ty))return false;if(ty==="file")return !!(el.files&&el.files.length);const v=(el.value||"").trim();if(!v)return false;return /^(date|time|datetime-local|month|week)$/.test(ty)?el.value!==el.defaultValue:true})}
+function navDirty(){return NAV.dirty.some(f=>{try{return !!f()}catch(e){return false}})||((!!formDirty||!!NAV.sticky)&&navTyped())}
+function navGoBack(){
+  if(NAV.ups.some(f=>{try{return f()}catch(e){return false}})){NAV.skip=1;render();scrollTo(0,0);return}
+  const cur=NAV.last;for(;;){let k=null;while(NAV.st.length){k=NAV.st.pop();if(k!==NAV.last&&k!==cur)break;k=null}
+  const o=k?JSON.parse(k):{t:"home"};tab=o.t;NAV.sets.forEach(f=>f(o));NAV.skip=1;render();if(!k||NAV.last!==cur)break}scrollTo(0,0);
+}
+function navAsk(yes){
+  const m=document.createElement("div");m.className="modal navAsk";m.id="navAsk";
+  m.innerHTML=`<div class="card"><h2>${esc(t("navLeave"))}</h2><button type="button" class="red" id="navYes">${esc(t("navYes"))}</button><button type="button" class="sec" id="navNo">${esc(t("navNo"))}</button></div>`;
+  document.body.appendChild(m);$("navNo").onclick=()=>m.remove();$("navYes").onclick=()=>{m.remove();yes()};
+}
+function navClear(){const u=me();if(u)document.querySelectorAll("#view [data-draft]").forEach(el=>L.del(dKey(u,el.dataset.draft)));NAV.clear.forEach(f=>{try{f()}catch(e){}});formDirty=0;NAV.sticky=0}
+document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.target.closest(".navBack");if(!b)return;if(NAV.pass||!navDirty()){NAV.up=1;return}
+  e.preventDefault();e.stopImmediatePropagation();navAsk(()=>{navClear();NAV.pass=1;try{b.click()}finally{NAV.pass=0}})},true);
+function navAfter(){
+  const V=$("view");if(!V||!me())return;
+  const k=navKey();
+  if(NAV.skip)NAV.skip=0;else if(NAV.last&&k!==NAV.last){const i=NAV.st.lastIndexOf(k);if(i>=0)NAV.st.length=i;else if(!NAV.up)NAV.st.push(NAV.last)}NAV.up=0;
+  NAV.last=k;if(NAV.st.length>30)NAV.st.shift();
+  if(tab==="home"){NAV.st=[];return}
+  if(tab==="settings"||tab==="share"||tab==="users"||(tab==="reports"&&!(typeof rp!=="undefined"&&rp.id&&REPORTS.length>1)))return;   /* tab screen: leave by tapping another tab (no Back) */
+  let b=null;const sel=NAV.sel.join(",");
+  if(sel){const c=V.querySelector(sel);if(c&&c.parentNode===V){let p=c.previousElementSibling,top=true;while(p){if(p.matches(".box,.tiles,table,form,.vgrid"))top=false;p=p.previousElementSibling}if(top)b=c}}
+  if(b){b.classList.add("navBack");b.textContent=t("navBack");V.insertBefore(b,V.firstChild)}
+  else{V.insertAdjacentHTML("afterbegin",`<button type="button" class="navBack" id="navBack">${esc(t("navBack"))}</button>`);$("navBack").onclick=navGoBack}
+}
+/* typing stays "unsaved" across redraws of the SAME screen (e.g. a pick that redraws the form) until a save or a screen change */
+{const r0=render;render=function(){const was=formDirty,k0=NAV.last;r0.apply(this,arguments);navAfter();if(NAV.last!==k0||NAV.saved)NAV.sticky=0;else if(was)NAV.sticky=1;NAV.saved=0};window.TMC.render=render}
+{const p0=put;put=function(){NAV.sticky=0;NAV.saved=1;return p0.apply(this,arguments)}}
+{const m0=remove;remove=function(){NAV.sticky=0;NAV.saved=1;return m0.apply(this,arguments)}}
+/* VER 12 SAVE-CLOSE (Johan, 5 Nov 2026): after a SUCCESSFUL Save, close the form and
+   return to the previous screen (same as the grey ← Back). Failures stay on the form with
+   what was typed. Offline saves that are queued on the phone (put wrote + dirty) count as
+   success. Apps: after put(...)!==false call TMC.afterSave(true) instead of render(); on
+   validation fail just return (stay). Do not auto-go-back from put itself — only form Saves. */
+function afterSave(ok){if(ok===false)return false;const el=document.querySelector("#view [data-form]");if(el&&el.dataset.form)formDraftClear(el.dataset.form);if(formOpen)formDraftClear(formOpen);formOpen=null;navClear();NAV.saved=1;navGoBack();return true}
+window.TMC.nav=NAV;window.TMC.navBack=navGoBack;window.TMC.navDirty=navDirty;window.TMC.afterSave=afterSave;
+/* TMC Staff: Staff list → person → Change details, and Change status → person, are separate Back steps */
+NAV.keys.push(o=>{if(tab==="work"||tab==="ststat"){o.w=SV.v;if(SV.id&&SV.v!=="list")o.p=SV.id}return o});
+NAV.sets.push(o=>{if(o.t==="work"||o.t==="ststat"||o.t==="stadd"){SV.v=o.w||"list";SV.id=o.p||null;SV.ph=null;SV.phSet=0}});
+/* VER 10 BACK END + VER 12 SAVE-CLOSE */
+render();
+if(syncOn())syncNow();else if(sUrl())api({action:"status",name:"-"}).catch(()=>{});  // probe so "Not connected" shows on a fresh phone too
+})();
+/* SPELLCHECK START — phone spellcheck on every free-text box (names, items, notes).
+   Never on PIN / number / sync / code / masked fields. Covers boxes built later too. */
+(function(){
+  var SKIP=/pin|url|code|sync|pass|qty|price|amount|num|date|email|phone|tel/i;
+  function want(el){
+    if(el.hasAttribute("data-nospell")||el.classList.contains("msk")||el.classList.contains("mk")||el.readOnly||(el.getAttribute("autocapitalize")||"")==="characters")return false;
+    if(el.tagName==="TEXTAREA")return true;
+    var ty=(el.getAttribute("type")||"text").toLowerCase();
+    if(ty!=="text"&&ty!=="search")return false;
+    var im=(el.getAttribute("inputmode")||"").toLowerCase();
+    if(im==="numeric"||im==="decimal"||im==="tel"||im==="email"||im==="url")return false;
+    if(SKIP.test((el.id||"")+" "+(el.name||"")+" "+(el.className||"")))return false;
+    return true;
+  }
+  function fix(el){
+    if(!want(el)){if(el.tagName==="INPUT"||el.tagName==="TEXTAREA"){el.spellcheck=false;el.setAttribute("spellcheck","false")}return}
+    el.spellcheck=true;el.setAttribute("spellcheck","true");el.setAttribute("autocorrect","on");
+    var nm=/name|who/i.test((el.id||"")+" "+(el.name||""))&&el.tagName!=="TEXTAREA";
+    el.setAttribute("autocapitalize",nm?"words":"sentences");
+  }
+  function scan(root){if(!root||!root.querySelectorAll)return;if(root.matches&&root.matches("input,textarea"))fix(root);root.querySelectorAll("input,textarea").forEach(fix)}
+  window.TMC_spell=scan;
+  function go(){scan(document.body);new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(scan)})}).observe(document.body,{childList:true,subtree:true})}
+  if(document.body)go();else document.addEventListener("DOMContentLoaded",go);
+})();
+/* SPELLCHECK END */
+</script>
+</body></html>
